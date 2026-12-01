@@ -1,6 +1,6 @@
 <!-- STATEFORGE_DPT_MANIFEST
 {
-  "fingerprint": "d523dcbc32d39bc7600b7c86e1f8f813e5430899b3cfb83c1746026fc47369a4",
+  "fingerprint": "72bd3124982f97bab0b8a52b3e5dd6c581c47eff0da66320675249d3c7cebf24",
   "format": "stateforge-dpt-plan",
   "format_version": 1,
   "plan": {
@@ -9,7 +9,7 @@
       "name": "StateForge",
       "plan_source_branch": "mvp/implementation",
       "release": "MVP",
-      "revision": 44,
+      "revision": 45,
       "slug": "stateforge"
     },
     "repositories": [
@@ -30,6 +30,12 @@
         "github_default_branch": "main",
         "github_full_name": "stateforge-org/stateforge-docs",
         "responsibility": "Cross-cutting documentation infrastructure"
+      },
+      {
+        "alias": "engine",
+        "github_default_branch": "main",
+        "github_full_name": "stateforge-org/stateforge-engine",
+        "responsibility": "The core StateForge orchestration engine, written in Rust, providing SF-AOP communication, policy execution, and persistence, with native language bindings for embeddable Engine SDKs."
       },
       {
         "alias": "protocol",
@@ -10903,6 +10909,1678 @@
             "verification_id": "pyr9-package-gates"
           }
         ]
+      },
+      {
+        "branch_name": "mvp/sf-aop-agent-enrollment",
+        "context_resources": [],
+        "depends_on": [],
+        "release": "MVP",
+        "repository_alias": "sf-aop",
+        "required_result": "## Description\n\nDefine the canonical SF-AOP wire contract for Agent Enrollment and Initial Credential Issuance in `stateforge-aop`, using the [approved SF-AOP specification](https://docs.google.com/document/d/1haknLY2GriCjkvf4AwaICDXJm5nkVOA5-GaYRVYSFNA/edit).\n\n## Outcome\n\nA versioned, testable contract, normative behavior, validation rules, and conformance vectors for Agent Enrollment and Initial Credential Issuance are committed for Engine and Agent consumers.\n\n## Ownership and boundaries\n\n`stateforge-aop` owns SF-AOP wire shape, context-independent validation, compatibility rules, and conformance examples. Engine and Agent own their runtime state and local policy. The embedding application owns product authorization, CA administration, and trust decisions. Keep SF-AOP separate from SFP; use `stateforge-protocol` only for canonical SFP contracts. Interpret existing “Control Plane” wording through the approved Engine split.\n\n## Required behavior\n\nDefine the Agent-initiated enrollment exchange, request identity, CSR submission, pending and final outcomes, credential delivery, and same-request recovery. The Agent's private key never crosses the wire. Specify approval, rejection, and expiration as outcomes without making the protocol the authority for whether any of them occurs. Specify field presence, identifiers, ordering, bounds, errors, retry/idempotency, version compatibility, and deterministic valid/invalid vectors. If the approved design has no dedicated exchange, state that explicitly and do not add an RPC.\n\n## Compatibility requirements\n\nPreserve Agent-initiated mTLS, stable Agent identity, independent logical streams, and the approved recovery semantics. Any incompatible wire change is explicitly versioned. Do not redefine SFP behavior or move host/product policy into the protocol.\n\n## Acceptance criteria\n\n- The contract and normative procedure rules match the approved specification.\n- Validators and fixtures cover the procedure's key success, failure, retry, and recovery cases.\n- Repository-configured contract lint/generation checks and the conformance suite pass.\n- Human review confirms one canonical owner and no invented protocol exchange.\n\n## Out of scope\n\nNo Engine or Agent runtime implementation, embedded CA, Control Plane product feature, SFP contract change, or unapproved schema/transport technology decision.",
+        "sort_order": 80,
+        "step_id": "O1",
+        "title": "[TASK][MVP] Define the SF-AOP Agent Enrollment and Initial Credential Issuance Contract",
+        "verification_requirements": [
+          {
+            "explanation": "Prove the versioned wire shape, validation, compatibility, and fixtures are authoritative in stateforge-aop.",
+            "kind": "test",
+            "repository_alias": "sf-aop",
+            "required": true,
+            "sort_order": 0,
+            "target": "Run canonical SF-AOP contract validation, configured lint/generation checks, and procedure conformance tests for Agent Enrollment and Initial Credential Issuance.",
+            "verification_id": "o1-contract"
+          }
+        ]
+      },
+      {
+        "branch_name": "mvp/sf-aop-agent-enrollment",
+        "context_resources": [],
+        "depends_on": [
+          "O1"
+        ],
+        "release": "MVP",
+        "repository_alias": "engine",
+        "required_result": "## Description\n\nImplement the Engine side of Agent Enrollment and Initial Credential Issuance in Rust, consuming the canonical SF-AOP contract from `stateforge-aop` (O1 is the blocking contract milestone). Use the [approved SF-AOP specification](https://docs.google.com/document/d/1haknLY2GriCjkvf4AwaICDXJm5nkVOA5-GaYRVYSFNA/edit).\n\n## Outcome\n\nAccept enrollment exchanges over the Agent-initiated authenticated channel and connect them to an embedding-application-owned enrollment and trust interface. Preserve request identity and pending/final state across reconnects, return existing results without duplicate registration or issuance, and deliver host-issued credentials. Keep CA keys and approval policy outside the Engine.\n\n## Ownership and boundaries\n\nThe Rust Engine owns reusable Engine-side SF-AOP runtime behavior and persistence required by this procedure. `stateforge-aop` owns wire semantics; the Agent owns its client-side and local SFP behavior. The embedding application supplies CA, authorization, and product policy through an integration boundary; the Engine does not become a CA. Profiles, Contracts, and product APIs stay in the Control Plane.\n\n## Required behavior\n\nAccept enrollment exchanges over the Agent-initiated authenticated channel and connect them to an embedding-application-owned enrollment and trust interface. Preserve request identity and pending/final state across reconnects, return existing results without duplicate registration or issuance, and deliver host-issued credentials. Keep CA keys and approval policy outside the Engine. Keep identifiers, retries, concurrency, retention, resource bounds, error mapping, and startup/shutdown behavior explicit. Import canonical SF-AOP/SFP rules instead of duplicating them.\n\n## Compatibility requirements\n\nPreserve the approved SF-AOP contract and current Agent behavior. Use `stateforge-protocol` as the SFP authority when the Engine interacts with the Agent/Provider path; do not change Agent behavior or wire definitions in this milestone.\n\n## Acceptance criteria\n\n- Rust tests cover the procedure's state transitions, identity, concurrency, persistence, retries, bounds, and failure cases.\n- Canonical contract fixtures pass without a copied wire validator.\n- Isolated peer tests cover Engine behavior; real Engine/Agent process interoperability is verified by the dependent Agent milestone.\n\n## Out of scope\n\nNo Agent changes, canonical protocol changes, embedded CA, Control Plane product APIs, Profiles/Contracts, or Provider Runtime migration.",
+        "sort_order": 81,
+        "step_id": "E1",
+        "title": "[TASK][MVP] Implement Agent Enrollment and Initial Credential Issuance in StateForge Engine",
+        "verification_requirements": [
+          {
+            "explanation": "Prove Engine-owned behavior without duplicating protocol semantics or relying on Agent implementation changes.",
+            "kind": "test",
+            "repository_alias": "engine",
+            "required": true,
+            "sort_order": 0,
+            "target": "Run Rust unit, state-transition, concurrency, persistence, and canonical-contract tests for Agent Enrollment and Initial Credential Issuance.",
+            "verification_id": "e1-runtime"
+          }
+        ]
+      },
+      {
+        "branch_name": "mvp/sf-aop-agent-enrollment",
+        "context_resources": [],
+        "depends_on": [
+          "E1",
+          "O1"
+        ],
+        "release": "MVP",
+        "repository_alias": "agent",
+        "required_result": "## Description\n\nImplement the Agent side of Agent Enrollment and Initial Credential Issuance against the Engine and canonical SF-AOP contract. Use the [approved SF-AOP specification](https://docs.google.com/document/d/1haknLY2GriCjkvf4AwaICDXJm5nkVOA5-GaYRVYSFNA/edit).\n\n## Outcome\n\nGenerate a local private key and CSR, assign and durably retain the enrollment request identity, submit and resume the same request after interruption, and securely stage the returned trust material and certificate. Keep the private key local and enable later SF-AOP authentication only after successful credential storage.\n\n## Ownership and boundaries\n\nThe Rust StateForge Agent owns its SF-AOP client behavior and local operational state. The Rust Engine owns the server-side SF-AOP runtime and host integration; `stateforge-aop` owns the wire contract. SFP Provider communication remains Agent-side and uses `stateforge-protocol` and the Provider Runtime. The embedding application retains product authorization and CA policy.\n\n## Required behavior\n\nGenerate a local private key and CSR, assign and durably retain the enrollment request identity, submit and resume the same request after interruption, and securely stage the returned trust material and certificate. Keep the private key local and enable later SF-AOP authentication only after successful credential storage. Keep retries, identity, storage, resource bounds, error mapping, and recovery explicit. Use protocol-owned validation and decisions for message-only semantics; add Agent checks only for local state or policy.\n\n## Compatibility requirements\n\nKeep the Agent as the Agent-initiated SF-AOP peer and preserve existing SFP/provider behavior, stable identities, and disconnected-mode guarantees. Do not redefine canonical contracts or imply that an SF-AOP interruption changes Provider operation outcomes.\n\n## Acceptance criteria\n\n- Agent tests cover the procedure's local state, recovery, idempotency, and error cases.\n- Conformance fixtures from `stateforge-aop` pass.\n- Real Engine and Agent processes interoperate over the actual SF-AOP boundary; simulated peers may supplement isolated tests but do not replace this evidence.\n\n## Out of scope\n\nNo Engine implementation changes, SF-AOP/SFP wire-contract changes, Control Plane product or CA administration, Provider Runtime migration, or new generic recovery protocol.",
+        "sort_order": 82,
+        "step_id": "A15",
+        "title": "[TASK][MVP] Implement the Agent Side of Agent Enrollment and Initial Credential Issuance",
+        "verification_requirements": [
+          {
+            "explanation": "Prove the paired runtime behavior against canonical conformance fixtures; simulated peers do not substitute for end-to-end evidence.",
+            "kind": "integration",
+            "repository_alias": "agent",
+            "required": true,
+            "sort_order": 0,
+            "target": "Run separate real Engine and Agent processes over SF-AOP for Agent Enrollment and Initial Credential Issuance, with the real SFP Provider path where required.",
+            "verification_id": "a15-engine-integration"
+          }
+        ]
+      },
+      {
+        "branch_name": "mvp/sf-aop-session-establishment",
+        "context_resources": [],
+        "depends_on": [
+          "O1"
+        ],
+        "release": "MVP",
+        "repository_alias": "sf-aop",
+        "required_result": "## Description\n\nDefine the canonical SF-AOP wire contract for Session Establishment in `stateforge-aop`, using the [approved SF-AOP specification](https://docs.google.com/document/d/1haknLY2GriCjkvf4AwaICDXJm5nkVOA5-GaYRVYSFNA/edit).\n\n## Outcome\n\nA versioned, testable contract, normative behavior, validation rules, and conformance vectors for Session Establishment are committed for Engine and Agent consumers.\n\n## Ownership and boundaries\n\n`stateforge-aop` owns SF-AOP wire shape, context-independent validation, compatibility rules, and conformance examples. Engine and Agent own their runtime state and local policy. The embedding application owns product authorization, CA administration, and trust decisions. Keep SF-AOP separate from SFP; use `stateforge-protocol` only for canonical SFP contracts. Interpret existing “Control Plane” wording through the approved Engine split.\n\n## Required behavior\n\nDefine mTLS session negotiation, supported-version offer/selection, session identity, authorization/version failure outcomes, stream association, promotion, and previous-session fencing. A failed attempt must not displace the current authoritative session; Control, Inventory, Operation-State, and Trigger streams remain logically independent. Specify field presence, identifiers, ordering, bounds, errors, retry/idempotency, version compatibility, and deterministic valid/invalid vectors. If the approved design has no dedicated exchange, state that explicitly and do not add an RPC.\n\n## Compatibility requirements\n\nPreserve Agent-initiated mTLS, stable Agent identity, independent logical streams, and the approved recovery semantics. Any incompatible wire change is explicitly versioned. Do not redefine SFP behavior or move host/product policy into the protocol.\n\n## Acceptance criteria\n\n- The contract and normative procedure rules match the approved specification.\n- Validators and fixtures cover the procedure's key success, failure, retry, and recovery cases.\n- Repository-configured contract lint/generation checks and the conformance suite pass.\n- Human review confirms one canonical owner and no invented protocol exchange.\n\n## Out of scope\n\nNo Engine or Agent runtime implementation, embedded CA, Control Plane product feature, SFP contract change, or unapproved schema/transport technology decision.",
+        "sort_order": 83,
+        "step_id": "O2",
+        "title": "[TASK][MVP] Define the SF-AOP Session Establishment Contract",
+        "verification_requirements": [
+          {
+            "explanation": "Prove the versioned wire shape, validation, compatibility, and fixtures are authoritative in stateforge-aop.",
+            "kind": "test",
+            "repository_alias": "sf-aop",
+            "required": true,
+            "sort_order": 0,
+            "target": "Run canonical SF-AOP contract validation, configured lint/generation checks, and procedure conformance tests for Session Establishment.",
+            "verification_id": "o2-contract"
+          }
+        ]
+      },
+      {
+        "branch_name": "mvp/sf-aop-session-establishment",
+        "context_resources": [],
+        "depends_on": [
+          "O1",
+          "O2"
+        ],
+        "release": "MVP",
+        "repository_alias": "engine",
+        "required_result": "## Description\n\nImplement the Engine side of Session Establishment in Rust, consuming the canonical SF-AOP contract from `stateforge-aop` (O2 is the blocking contract milestone). Use the [approved SF-AOP specification](https://docs.google.com/document/d/1haknLY2GriCjkvf4AwaICDXJm5nkVOA5-GaYRVYSFNA/edit).\n\n## Outcome\n\nValidate authenticated connections using host-supplied trust and authorization decisions, negotiate the highest mutually supported version, issue a fresh session_id, and promote only after all checks succeed. Preserve an existing authoritative session on failure, fence it only after successful promotion, and manage the four independent logical streams.\n\n## Ownership and boundaries\n\nThe Rust Engine owns reusable Engine-side SF-AOP runtime behavior and persistence required by this procedure. `stateforge-aop` owns wire semantics; the Agent owns its client-side and local SFP behavior. The embedding application supplies CA, authorization, and product policy through an integration boundary; the Engine does not become a CA. Profiles, Contracts, and product APIs stay in the Control Plane.\n\n## Required behavior\n\nValidate authenticated connections using host-supplied trust and authorization decisions, negotiate the highest mutually supported version, issue a fresh session_id, and promote only after all checks succeed. Preserve an existing authoritative session on failure, fence it only after successful promotion, and manage the four independent logical streams. Keep identifiers, retries, concurrency, retention, resource bounds, error mapping, and startup/shutdown behavior explicit. Import canonical SF-AOP/SFP rules instead of duplicating them.\n\n## Compatibility requirements\n\nPreserve the approved SF-AOP contract and current Agent behavior. Use `stateforge-protocol` as the SFP authority when the Engine interacts with the Agent/Provider path; do not change Agent behavior or wire definitions in this milestone.\n\n## Acceptance criteria\n\n- Rust tests cover the procedure's state transitions, identity, concurrency, persistence, retries, bounds, and failure cases.\n- Canonical contract fixtures pass without a copied wire validator.\n- Isolated peer tests cover Engine behavior; real Engine/Agent process interoperability is verified by the dependent Agent milestone.\n\n## Out of scope\n\nNo Agent changes, canonical protocol changes, embedded CA, Control Plane product APIs, Profiles/Contracts, or Provider Runtime migration.",
+        "sort_order": 84,
+        "step_id": "E2",
+        "title": "[TASK][MVP] Implement Session Establishment in StateForge Engine",
+        "verification_requirements": [
+          {
+            "explanation": "Prove Engine-owned behavior without duplicating protocol semantics or relying on Agent implementation changes.",
+            "kind": "test",
+            "repository_alias": "engine",
+            "required": true,
+            "sort_order": 0,
+            "target": "Run Rust unit, state-transition, concurrency, persistence, and canonical-contract tests for Session Establishment.",
+            "verification_id": "e2-runtime"
+          }
+        ]
+      },
+      {
+        "branch_name": "mvp/sf-aop-session-establishment",
+        "context_resources": [],
+        "depends_on": [
+          "A15",
+          "E2",
+          "O1",
+          "O2"
+        ],
+        "release": "MVP",
+        "repository_alias": "agent",
+        "required_result": "## Description\n\nImplement the Agent side of Session Establishment against the Engine and canonical SF-AOP contract. Use the [approved SF-AOP specification](https://docs.google.com/document/d/1haknLY2GriCjkvf4AwaICDXJm5nkVOA5-GaYRVYSFNA/edit).\n\n## Outcome\n\nInitiate mTLS connections, offer supported SF-AOP versions, and open logical streams only after successful session establishment. Recover an individual stream under a valid session; after full connection loss establish a new session, restore retained state, and reject stale-session traffic.\n\n## Ownership and boundaries\n\nThe Rust StateForge Agent owns its SF-AOP client behavior and local operational state. The Rust Engine owns the server-side SF-AOP runtime and host integration; `stateforge-aop` owns the wire contract. SFP Provider communication remains Agent-side and uses `stateforge-protocol` and the Provider Runtime. The embedding application retains product authorization and CA policy.\n\n## Required behavior\n\nInitiate mTLS connections, offer supported SF-AOP versions, and open logical streams only after successful session establishment. Recover an individual stream under a valid session; after full connection loss establish a new session, restore retained state, and reject stale-session traffic. Keep retries, identity, storage, resource bounds, error mapping, and recovery explicit. Use protocol-owned validation and decisions for message-only semantics; add Agent checks only for local state or policy.\n\n## Compatibility requirements\n\nKeep the Agent as the Agent-initiated SF-AOP peer and preserve existing SFP/provider behavior, stable identities, and disconnected-mode guarantees. Do not redefine canonical contracts or imply that an SF-AOP interruption changes Provider operation outcomes.\n\n## Acceptance criteria\n\n- Agent tests cover the procedure's local state, recovery, idempotency, and error cases.\n- Conformance fixtures from `stateforge-aop` pass.\n- Real Engine and Agent processes interoperate over the actual SF-AOP boundary; simulated peers may supplement isolated tests but do not replace this evidence.\n\n## Out of scope\n\nNo Engine implementation changes, SF-AOP/SFP wire-contract changes, Control Plane product or CA administration, Provider Runtime migration, or new generic recovery protocol.",
+        "sort_order": 85,
+        "step_id": "A16",
+        "title": "[TASK][MVP] Implement the Agent Side of Session Establishment",
+        "verification_requirements": [
+          {
+            "explanation": "Prove the paired runtime behavior against canonical conformance fixtures; simulated peers do not substitute for end-to-end evidence.",
+            "kind": "integration",
+            "repository_alias": "agent",
+            "required": true,
+            "sort_order": 0,
+            "target": "Run separate real Engine and Agent processes over SF-AOP for Session Establishment, with the real SFP Provider path where required.",
+            "verification_id": "a16-engine-integration"
+          }
+        ]
+      },
+      {
+        "branch_name": "mvp/sf-aop-provider-inventory",
+        "context_resources": [],
+        "depends_on": [
+          "O2"
+        ],
+        "release": "MVP",
+        "repository_alias": "sf-aop",
+        "required_result": "## Description\n\nDefine the canonical SF-AOP wire contract for Provider Discovery and Inventory Synchronization in `stateforge-aop`, using the [approved SF-AOP specification](https://docs.google.com/document/d/1haknLY2GriCjkvf4AwaICDXJm5nkVOA5-GaYRVYSFNA/edit).\n\n## Outcome\n\nA versioned, testable contract, normative behavior, validation rules, and conformance vectors for Provider Discovery and Inventory Synchronization are committed for Engine and Agent consumers.\n\n## Ownership and boundaries\n\n`stateforge-aop` owns SF-AOP wire shape, context-independent validation, compatibility rules, and conformance examples. Engine and Agent own their runtime state and local policy. The embedding application owns product authorization, CA administration, and trust decisions. Keep SF-AOP separate from SFP; use `stateforge-protocol` only for canonical SFP contracts. Interpret existing “Control Plane” wording through the approved Engine split.\n\n## Required behavior\n\nDefine inventory publication and acceptance messages, Provider instance and generation identity, manifest/revision representation, snapshots or updates, acknowledgement, replay, duplicate handling, and stale/conflicting revision behavior. Keep local endpoint discovery and SFP manifest exchange distinct from SF-AOP inventory transport. Specify field presence, identifiers, ordering, bounds, errors, retry/idempotency, version compatibility, and deterministic valid/invalid vectors. If the approved design has no dedicated exchange, state that explicitly and do not add an RPC.\n\n## Compatibility requirements\n\nPreserve Agent-initiated mTLS, stable Agent identity, independent logical streams, and the approved recovery semantics. Any incompatible wire change is explicitly versioned. Do not redefine SFP behavior or move host/product policy into the protocol.\n\n## Acceptance criteria\n\n- The contract and normative procedure rules match the approved specification.\n- Validators and fixtures cover the procedure's key success, failure, retry, and recovery cases.\n- Repository-configured contract lint/generation checks and the conformance suite pass.\n- Human review confirms one canonical owner and no invented protocol exchange.\n\n## Out of scope\n\nNo Engine or Agent runtime implementation, embedded CA, Control Plane product feature, SFP contract change, or unapproved schema/transport technology decision.",
+        "sort_order": 86,
+        "step_id": "O3",
+        "title": "[TASK][MVP] Define the SF-AOP Provider Discovery and Inventory Synchronization Contract",
+        "verification_requirements": [
+          {
+            "explanation": "Prove the versioned wire shape, validation, compatibility, and fixtures are authoritative in stateforge-aop.",
+            "kind": "test",
+            "repository_alias": "sf-aop",
+            "required": true,
+            "sort_order": 0,
+            "target": "Run canonical SF-AOP contract validation, configured lint/generation checks, and procedure conformance tests for Provider Discovery and Inventory Synchronization.",
+            "verification_id": "o3-contract"
+          }
+        ]
+      },
+      {
+        "branch_name": "mvp/sf-aop-provider-inventory",
+        "context_resources": [],
+        "depends_on": [
+          "O2",
+          "O3"
+        ],
+        "release": "MVP",
+        "repository_alias": "engine",
+        "required_result": "## Description\n\nImplement the Engine side of Provider Discovery and Inventory Synchronization in Rust, consuming the canonical SF-AOP contract from `stateforge-aop` (O3 is the blocking contract milestone). Use the [approved SF-AOP specification](https://docs.google.com/document/d/1haknLY2GriCjkvf4AwaICDXJm5nkVOA5-GaYRVYSFNA/edit).\n\n## Outcome\n\nValidate and persist Agent-published Provider inventory, identities, generations, and manifest revisions; reconcile accepted snapshots atomically and acknowledge only committed state. Handle duplicate, stale, incomplete, or conflicting revisions deterministically without inventing Provider state.\n\n## Ownership and boundaries\n\nThe Rust Engine owns reusable Engine-side SF-AOP runtime behavior and persistence required by this procedure. `stateforge-aop` owns wire semantics; the Agent owns its client-side and local SFP behavior. The embedding application supplies CA, authorization, and product policy through an integration boundary; the Engine does not become a CA. Profiles, Contracts, and product APIs stay in the Control Plane.\n\n## Required behavior\n\nValidate and persist Agent-published Provider inventory, identities, generations, and manifest revisions; reconcile accepted snapshots atomically and acknowledge only committed state. Handle duplicate, stale, incomplete, or conflicting revisions deterministically without inventing Provider state. Keep identifiers, retries, concurrency, retention, resource bounds, error mapping, and startup/shutdown behavior explicit. Import canonical SF-AOP/SFP rules instead of duplicating them.\n\n## Compatibility requirements\n\nPreserve the approved SF-AOP contract and current Agent behavior. Use `stateforge-protocol` as the SFP authority when the Engine interacts with the Agent/Provider path; do not change Agent behavior or wire definitions in this milestone.\n\n## Acceptance criteria\n\n- Rust tests cover the procedure's state transitions, identity, concurrency, persistence, retries, bounds, and failure cases.\n- Canonical contract fixtures pass without a copied wire validator.\n- Isolated peer tests cover Engine behavior; real Engine/Agent process interoperability is verified by the dependent Agent milestone.\n\n## Out of scope\n\nNo Agent changes, canonical protocol changes, embedded CA, Control Plane product APIs, Profiles/Contracts, or Provider Runtime migration.",
+        "sort_order": 87,
+        "step_id": "E3",
+        "title": "[TASK][MVP] Implement Provider Discovery and Inventory Synchronization in StateForge Engine",
+        "verification_requirements": [
+          {
+            "explanation": "Prove Engine-owned behavior without duplicating protocol semantics or relying on Agent implementation changes.",
+            "kind": "test",
+            "repository_alias": "engine",
+            "required": true,
+            "sort_order": 0,
+            "target": "Run Rust unit, state-transition, concurrency, persistence, and canonical-contract tests for Provider Discovery and Inventory Synchronization.",
+            "verification_id": "e3-runtime"
+          }
+        ]
+      },
+      {
+        "branch_name": "mvp/sf-aop-provider-inventory",
+        "context_resources": [],
+        "depends_on": [
+          "A16",
+          "E3",
+          "O2",
+          "O3"
+        ],
+        "release": "MVP",
+        "repository_alias": "agent",
+        "required_result": "## Description\n\nImplement the Agent side of Provider Discovery and Inventory Synchronization against the Engine and canonical SF-AOP contract. Use the [approved SF-AOP specification](https://docs.google.com/document/d/1haknLY2GriCjkvf4AwaICDXJm5nkVOA5-GaYRVYSFNA/edit).\n\n## Outcome\n\nDiscover local Provider endpoints through SFP, validate and retain their manifests, and publish bounded inventory snapshots or revisions over SF-AOP. Recover publication after reconnect while preserving Provider identity, endpoint generation, and manifest revision.\n\n## Ownership and boundaries\n\nThe Rust StateForge Agent owns its SF-AOP client behavior and local operational state. The Rust Engine owns the server-side SF-AOP runtime and host integration; `stateforge-aop` owns the wire contract. SFP Provider communication remains Agent-side and uses `stateforge-protocol` and the Provider Runtime. The embedding application retains product authorization and CA policy.\n\n## Required behavior\n\nDiscover local Provider endpoints through SFP, validate and retain their manifests, and publish bounded inventory snapshots or revisions over SF-AOP. Recover publication after reconnect while preserving Provider identity, endpoint generation, and manifest revision. Keep retries, identity, storage, resource bounds, error mapping, and recovery explicit. Use protocol-owned validation and decisions for message-only semantics; add Agent checks only for local state or policy.\n\n## Compatibility requirements\n\nKeep the Agent as the Agent-initiated SF-AOP peer and preserve existing SFP/provider behavior, stable identities, and disconnected-mode guarantees. Do not redefine canonical contracts or imply that an SF-AOP interruption changes Provider operation outcomes.\n\n## Acceptance criteria\n\n- Agent tests cover the procedure's local state, recovery, idempotency, and error cases.\n- Conformance fixtures from `stateforge-aop` pass.\n- Real Engine and Agent processes interoperate over the actual SF-AOP boundary; simulated peers may supplement isolated tests but do not replace this evidence.\n\n## Out of scope\n\nNo Engine implementation changes, SF-AOP/SFP wire-contract changes, Control Plane product or CA administration, Provider Runtime migration, or new generic recovery protocol.",
+        "sort_order": 88,
+        "step_id": "A17",
+        "title": "[TASK][MVP] Implement the Agent Side of Provider Discovery and Inventory Synchronization",
+        "verification_requirements": [
+          {
+            "explanation": "Prove the paired runtime behavior against canonical conformance fixtures; simulated peers do not substitute for end-to-end evidence.",
+            "kind": "integration",
+            "repository_alias": "agent",
+            "required": true,
+            "sort_order": 0,
+            "target": "Run separate real Engine and Agent processes over SF-AOP for Provider Discovery and Inventory Synchronization, with the real SFP Provider path where required.",
+            "verification_id": "a17-engine-integration"
+          }
+        ]
+      },
+      {
+        "branch_name": "mvp/sf-aop-operation-admission",
+        "context_resources": [],
+        "depends_on": [
+          "O2",
+          "O3"
+        ],
+        "release": "MVP",
+        "repository_alias": "sf-aop",
+        "required_result": "## Description\n\nDefine the canonical SF-AOP wire contract for Operation Dispatch and Admission in `stateforge-aop`, using the [approved SF-AOP specification](https://docs.google.com/document/d/1haknLY2GriCjkvf4AwaICDXJm5nkVOA5-GaYRVYSFNA/edit).\n\n## Outcome\n\nA versioned, testable contract, normative behavior, validation rules, and conformance vectors for Operation Dispatch and Admission are committed for Engine and Agent consumers.\n\n## Ownership and boundaries\n\n`stateforge-aop` owns SF-AOP wire shape, context-independent validation, compatibility rules, and conformance examples. Engine and Agent own their runtime state and local policy. The embedding application owns product authorization, CA administration, and trust decisions. Keep SF-AOP separate from SFP; use `stateforge-protocol` only for canonical SFP contracts. Interpret existing “Control Plane” wording through the approved Engine split.\n\n## Required behavior\n\nDefine the immutable Engine-to-Agent invocation envelope, stable operation identity, exact Provider target, payload/deadline/context fields, admission dispositions, correlation, retry, conflict, and uncertain-result semantics. A retry must resolve the same invocation; it must not select another Provider or Agent. Specify field presence, identifiers, ordering, bounds, errors, retry/idempotency, version compatibility, and deterministic valid/invalid vectors. If the approved design has no dedicated exchange, state that explicitly and do not add an RPC.\n\n## Compatibility requirements\n\nPreserve Agent-initiated mTLS, stable Agent identity, independent logical streams, and the approved recovery semantics. Any incompatible wire change is explicitly versioned. Do not redefine SFP behavior or move host/product policy into the protocol.\n\n## Acceptance criteria\n\n- The contract and normative procedure rules match the approved specification.\n- Validators and fixtures cover the procedure's key success, failure, retry, and recovery cases.\n- Repository-configured contract lint/generation checks and the conformance suite pass.\n- Human review confirms one canonical owner and no invented protocol exchange.\n\n## Out of scope\n\nNo Engine or Agent runtime implementation, embedded CA, Control Plane product feature, SFP contract change, or unapproved schema/transport technology decision.",
+        "sort_order": 89,
+        "step_id": "O4",
+        "title": "[TASK][MVP] Define the SF-AOP Operation Dispatch and Admission Contract",
+        "verification_requirements": [
+          {
+            "explanation": "Prove the versioned wire shape, validation, compatibility, and fixtures are authoritative in stateforge-aop.",
+            "kind": "test",
+            "repository_alias": "sf-aop",
+            "required": true,
+            "sort_order": 0,
+            "target": "Run canonical SF-AOP contract validation, configured lint/generation checks, and procedure conformance tests for Operation Dispatch and Admission.",
+            "verification_id": "o4-contract"
+          }
+        ]
+      },
+      {
+        "branch_name": "mvp/sf-aop-operation-admission",
+        "context_resources": [],
+        "depends_on": [
+          "A17",
+          "O3",
+          "O4"
+        ],
+        "release": "MVP",
+        "repository_alias": "engine",
+        "required_result": "## Description\n\nImplement the Engine side of Operation Dispatch and Admission in Rust, consuming the canonical SF-AOP contract from `stateforge-aop` (O4 is the blocking contract milestone). Use the [approved SF-AOP specification](https://docs.google.com/document/d/1haknLY2GriCjkvf4AwaICDXJm5nkVOA5-GaYRVYSFNA/edit).\n\n## Outcome\n\nPersist an immutable invocation identity before dispatch, send it to the selected Agent and Provider instance, and correlate admission outcomes. Resolve identical retries from retained state, reject changed-content reuse, and preserve an explicit unresolved outcome when proof of admission is unavailable. Do not silently reroute or redispatch side effects.\n\n## Ownership and boundaries\n\nThe Rust Engine owns reusable Engine-side SF-AOP runtime behavior and persistence required by this procedure. `stateforge-aop` owns wire semantics; the Agent owns its client-side and local SFP behavior. The embedding application supplies CA, authorization, and product policy through an integration boundary; the Engine does not become a CA. Profiles, Contracts, and product APIs stay in the Control Plane.\n\n## Required behavior\n\nPersist an immutable invocation identity before dispatch, send it to the selected Agent and Provider instance, and correlate admission outcomes. Resolve identical retries from retained state, reject changed-content reuse, and preserve an explicit unresolved outcome when proof of admission is unavailable. Do not silently reroute or redispatch side effects. Keep identifiers, retries, concurrency, retention, resource bounds, error mapping, and startup/shutdown behavior explicit. Import canonical SF-AOP/SFP rules instead of duplicating them.\n\n## Compatibility requirements\n\nPreserve the approved SF-AOP contract and current Agent behavior. Use `stateforge-protocol` as the SFP authority when the Engine interacts with the Agent/Provider path; do not change Agent behavior or wire definitions in this milestone.\n\n## Acceptance criteria\n\n- Rust tests cover the procedure's state transitions, identity, concurrency, persistence, retries, bounds, and failure cases.\n- Canonical contract fixtures pass without a copied wire validator.\n- Isolated peer tests cover Engine behavior; real Engine/Agent process interoperability is verified by the dependent Agent milestone.\n\n## Out of scope\n\nNo Agent changes, canonical protocol changes, embedded CA, Control Plane product APIs, Profiles/Contracts, or Provider Runtime migration.",
+        "sort_order": 90,
+        "step_id": "E4",
+        "title": "[TASK][MVP] Implement Operation Dispatch and Admission in StateForge Engine",
+        "verification_requirements": [
+          {
+            "explanation": "Prove Engine-owned behavior without duplicating protocol semantics or relying on Agent implementation changes.",
+            "kind": "test",
+            "repository_alias": "engine",
+            "required": true,
+            "sort_order": 0,
+            "target": "Run Rust unit, state-transition, concurrency, persistence, and canonical-contract tests for Operation Dispatch and Admission.",
+            "verification_id": "e4-runtime"
+          }
+        ]
+      },
+      {
+        "branch_name": "mvp/sf-aop-operation-admission",
+        "context_resources": [],
+        "depends_on": [
+          "A17",
+          "E4",
+          "O3",
+          "O4"
+        ],
+        "release": "MVP",
+        "repository_alias": "agent",
+        "required_result": "## Description\n\nImplement the Agent side of Operation Dispatch and Admission against the Engine and canonical SF-AOP contract. Use the [approved SF-AOP specification](https://docs.google.com/document/d/1haknLY2GriCjkvf4AwaICDXJm5nkVOA5-GaYRVYSFNA/edit).\n\n## Outcome\n\nTranslate Engine dispatches to the selected Provider's canonical SFP admission request while preserving invocation identity and immutable fields. Coordinate admission and recovery using SFP semantics; return accepted, rejected, or unresolved outcomes without creating a second execution on retry.\n\n## Ownership and boundaries\n\nThe Rust StateForge Agent owns its SF-AOP client behavior and local operational state. The Rust Engine owns the server-side SF-AOP runtime and host integration; `stateforge-aop` owns the wire contract. SFP Provider communication remains Agent-side and uses `stateforge-protocol` and the Provider Runtime. The embedding application retains product authorization and CA policy.\n\n## Required behavior\n\nTranslate Engine dispatches to the selected Provider's canonical SFP admission request while preserving invocation identity and immutable fields. Coordinate admission and recovery using SFP semantics; return accepted, rejected, or unresolved outcomes without creating a second execution on retry. Keep retries, identity, storage, resource bounds, error mapping, and recovery explicit. Use protocol-owned validation and decisions for message-only semantics; add Agent checks only for local state or policy.\n\n## Compatibility requirements\n\nKeep the Agent as the Agent-initiated SF-AOP peer and preserve existing SFP/provider behavior, stable identities, and disconnected-mode guarantees. Do not redefine canonical contracts or imply that an SF-AOP interruption changes Provider operation outcomes.\n\n## Acceptance criteria\n\n- Agent tests cover the procedure's local state, recovery, idempotency, and error cases.\n- Conformance fixtures from `stateforge-aop` pass.\n- Real Engine and Agent processes interoperate over the actual SF-AOP boundary; simulated peers may supplement isolated tests but do not replace this evidence.\n\n## Out of scope\n\nNo Engine implementation changes, SF-AOP/SFP wire-contract changes, Control Plane product or CA administration, Provider Runtime migration, or new generic recovery protocol.",
+        "sort_order": 91,
+        "step_id": "A18",
+        "title": "[TASK][MVP] Implement the Agent Side of Operation Dispatch and Admission",
+        "verification_requirements": [
+          {
+            "explanation": "Prove the paired runtime behavior against canonical conformance fixtures; simulated peers do not substitute for end-to-end evidence.",
+            "kind": "integration",
+            "repository_alias": "agent",
+            "required": true,
+            "sort_order": 0,
+            "target": "Run separate real Engine and Agent processes over SF-AOP for Operation Dispatch and Admission, with the real SFP Provider path where required.",
+            "verification_id": "a18-engine-integration"
+          }
+        ]
+      },
+      {
+        "branch_name": "mvp/sf-aop-operation-cancellation",
+        "context_resources": [],
+        "depends_on": [
+          "O4"
+        ],
+        "release": "MVP",
+        "repository_alias": "sf-aop",
+        "required_result": "## Description\n\nDefine the canonical SF-AOP wire contract for Operation Cancellation in `stateforge-aop`, using the [approved SF-AOP specification](https://docs.google.com/document/d/1haknLY2GriCjkvf4AwaICDXJm5nkVOA5-GaYRVYSFNA/edit).\n\n## Outcome\n\nA versioned, testable contract, normative behavior, validation rules, and conformance vectors for Operation Cancellation are committed for Engine and Agent consumers.\n\n## Ownership and boundaries\n\n`stateforge-aop` owns SF-AOP wire shape, context-independent validation, compatibility rules, and conformance examples. Engine and Agent own their runtime state and local policy. The embedding application owns product authorization, CA administration, and trust decisions. Keep SF-AOP separate from SFP; use `stateforge-protocol` only for canonical SFP contracts. Interpret existing “Control Plane” wording through the approved Engine split.\n\n## Required behavior\n\nDefine the operation-scoped cancellation request, correlation, retry/idempotency, and definitive or indeterminate dispositions. Distinguish cancellation intent, cancellation request, and authoritative CANCELLED evidence; connection loss alone is not cancellation. Specify field presence, identifiers, ordering, bounds, errors, retry/idempotency, version compatibility, and deterministic valid/invalid vectors. If the approved design has no dedicated exchange, state that explicitly and do not add an RPC.\n\n## Compatibility requirements\n\nPreserve Agent-initiated mTLS, stable Agent identity, independent logical streams, and the approved recovery semantics. Any incompatible wire change is explicitly versioned. Do not redefine SFP behavior or move host/product policy into the protocol.\n\n## Acceptance criteria\n\n- The contract and normative procedure rules match the approved specification.\n- Validators and fixtures cover the procedure's key success, failure, retry, and recovery cases.\n- Repository-configured contract lint/generation checks and the conformance suite pass.\n- Human review confirms one canonical owner and no invented protocol exchange.\n\n## Out of scope\n\nNo Engine or Agent runtime implementation, embedded CA, Control Plane product feature, SFP contract change, or unapproved schema/transport technology decision.",
+        "sort_order": 92,
+        "step_id": "O5",
+        "title": "[TASK][MVP] Define the SF-AOP Operation Cancellation Contract",
+        "verification_requirements": [
+          {
+            "explanation": "Prove the versioned wire shape, validation, compatibility, and fixtures are authoritative in stateforge-aop.",
+            "kind": "test",
+            "repository_alias": "sf-aop",
+            "required": true,
+            "sort_order": 0,
+            "target": "Run canonical SF-AOP contract validation, configured lint/generation checks, and procedure conformance tests for Operation Cancellation.",
+            "verification_id": "o5-contract"
+          }
+        ]
+      },
+      {
+        "branch_name": "mvp/sf-aop-operation-cancellation",
+        "context_resources": [],
+        "depends_on": [
+          "A18",
+          "O4",
+          "O5"
+        ],
+        "release": "MVP",
+        "repository_alias": "engine",
+        "required_result": "## Description\n\nImplement the Engine side of Operation Cancellation in Rust, consuming the canonical SF-AOP contract from `stateforge-aop` (O5 is the blocking contract milestone). Use the [approved SF-AOP specification](https://docs.google.com/document/d/1haknLY2GriCjkvf4AwaICDXJm5nkVOA5-GaYRVYSFNA/edit).\n\n## Outcome\n\nPersist cancellation intent, deliver it to the correct Agent for the existing operation identity, correlate the disposition, and retain/retry unanswered intent under bounded policy. Report cancellation only from authoritative Agent/Provider evidence and preserve uncertainty during interruption.\n\n## Ownership and boundaries\n\nThe Rust Engine owns reusable Engine-side SF-AOP runtime behavior and persistence required by this procedure. `stateforge-aop` owns wire semantics; the Agent owns its client-side and local SFP behavior. The embedding application supplies CA, authorization, and product policy through an integration boundary; the Engine does not become a CA. Profiles, Contracts, and product APIs stay in the Control Plane.\n\n## Required behavior\n\nPersist cancellation intent, deliver it to the correct Agent for the existing operation identity, correlate the disposition, and retain/retry unanswered intent under bounded policy. Report cancellation only from authoritative Agent/Provider evidence and preserve uncertainty during interruption. Keep identifiers, retries, concurrency, retention, resource bounds, error mapping, and startup/shutdown behavior explicit. Import canonical SF-AOP/SFP rules instead of duplicating them.\n\n## Compatibility requirements\n\nPreserve the approved SF-AOP contract and current Agent behavior. Use `stateforge-protocol` as the SFP authority when the Engine interacts with the Agent/Provider path; do not change Agent behavior or wire definitions in this milestone.\n\n## Acceptance criteria\n\n- Rust tests cover the procedure's state transitions, identity, concurrency, persistence, retries, bounds, and failure cases.\n- Canonical contract fixtures pass without a copied wire validator.\n- Isolated peer tests cover Engine behavior; real Engine/Agent process interoperability is verified by the dependent Agent milestone.\n\n## Out of scope\n\nNo Agent changes, canonical protocol changes, embedded CA, Control Plane product APIs, Profiles/Contracts, or Provider Runtime migration.",
+        "sort_order": 93,
+        "step_id": "E5",
+        "title": "[TASK][MVP] Implement Operation Cancellation in StateForge Engine",
+        "verification_requirements": [
+          {
+            "explanation": "Prove Engine-owned behavior without duplicating protocol semantics or relying on Agent implementation changes.",
+            "kind": "test",
+            "repository_alias": "engine",
+            "required": true,
+            "sort_order": 0,
+            "target": "Run Rust unit, state-transition, concurrency, persistence, and canonical-contract tests for Operation Cancellation.",
+            "verification_id": "e5-runtime"
+          }
+        ]
+      },
+      {
+        "branch_name": "mvp/sf-aop-operation-cancellation",
+        "context_resources": [],
+        "depends_on": [
+          "A18",
+          "E5",
+          "O4",
+          "O5"
+        ],
+        "release": "MVP",
+        "repository_alias": "agent",
+        "required_result": "## Description\n\nImplement the Agent side of Operation Cancellation against the Engine and canonical SF-AOP contract. Use the [approved SF-AOP specification](https://docs.google.com/document/d/1haknLY2GriCjkvf4AwaICDXJm5nkVOA5-GaYRVYSFNA/edit).\n\n## Outcome\n\nForward cancellation through SFP using the original operation identity, preserve cancellation intent across reconnect, and return only the disposition supported by Provider evidence. Do not convert transport loss or a request acknowledgement into terminal cancellation.\n\n## Ownership and boundaries\n\nThe Rust StateForge Agent owns its SF-AOP client behavior and local operational state. The Rust Engine owns the server-side SF-AOP runtime and host integration; `stateforge-aop` owns the wire contract. SFP Provider communication remains Agent-side and uses `stateforge-protocol` and the Provider Runtime. The embedding application retains product authorization and CA policy.\n\n## Required behavior\n\nForward cancellation through SFP using the original operation identity, preserve cancellation intent across reconnect, and return only the disposition supported by Provider evidence. Do not convert transport loss or a request acknowledgement into terminal cancellation. Keep retries, identity, storage, resource bounds, error mapping, and recovery explicit. Use protocol-owned validation and decisions for message-only semantics; add Agent checks only for local state or policy.\n\n## Compatibility requirements\n\nKeep the Agent as the Agent-initiated SF-AOP peer and preserve existing SFP/provider behavior, stable identities, and disconnected-mode guarantees. Do not redefine canonical contracts or imply that an SF-AOP interruption changes Provider operation outcomes.\n\n## Acceptance criteria\n\n- Agent tests cover the procedure's local state, recovery, idempotency, and error cases.\n- Conformance fixtures from `stateforge-aop` pass.\n- Real Engine and Agent processes interoperate over the actual SF-AOP boundary; simulated peers may supplement isolated tests but do not replace this evidence.\n\n## Out of scope\n\nNo Engine implementation changes, SF-AOP/SFP wire-contract changes, Control Plane product or CA administration, Provider Runtime migration, or new generic recovery protocol.",
+        "sort_order": 94,
+        "step_id": "A19",
+        "title": "[TASK][MVP] Implement the Agent Side of Operation Cancellation",
+        "verification_requirements": [
+          {
+            "explanation": "Prove the paired runtime behavior against canonical conformance fixtures; simulated peers do not substitute for end-to-end evidence.",
+            "kind": "integration",
+            "repository_alias": "agent",
+            "required": true,
+            "sort_order": 0,
+            "target": "Run separate real Engine and Agent processes over SF-AOP for Operation Cancellation, with the real SFP Provider path where required.",
+            "verification_id": "a19-engine-integration"
+          }
+        ]
+      },
+      {
+        "branch_name": "mvp/sf-aop-operation-state",
+        "context_resources": [],
+        "depends_on": [
+          "O4"
+        ],
+        "release": "MVP",
+        "repository_alias": "sf-aop",
+        "required_result": "## Description\n\nDefine the canonical SF-AOP wire contract for Operation State Synchronization in `stateforge-aop`, using the [approved SF-AOP specification](https://docs.google.com/document/d/1haknLY2GriCjkvf4AwaICDXJm5nkVOA5-GaYRVYSFNA/edit).\n\n## Outcome\n\nA versioned, testable contract, normative behavior, validation rules, and conformance vectors for Operation State Synchronization are committed for Engine and Agent consumers.\n\n## Ownership and boundaries\n\n`stateforge-aop` owns SF-AOP wire shape, context-independent validation, compatibility rules, and conformance examples. Engine and Agent own their runtime state and local policy. The embedding application owns product authorization, CA administration, and trust decisions. Keep SF-AOP separate from SFP; use `stateforge-protocol` only for canonical SFP contracts. Interpret existing “Control Plane” wording through the approved Engine split.\n\n## Required behavior\n\nDefine Operation-State subscriptions, snapshot/progress messages, per-operation sequence or cursor semantics, terminal evidence, gap handling, and bounded replay. Preserve best-effort intermediate progress while retaining authoritative terminal outcomes; disconnect is not failure or cancellation. Specify field presence, identifiers, ordering, bounds, errors, retry/idempotency, version compatibility, and deterministic valid/invalid vectors. If the approved design has no dedicated exchange, state that explicitly and do not add an RPC.\n\n## Compatibility requirements\n\nPreserve Agent-initiated mTLS, stable Agent identity, independent logical streams, and the approved recovery semantics. Any incompatible wire change is explicitly versioned. Do not redefine SFP behavior or move host/product policy into the protocol.\n\n## Acceptance criteria\n\n- The contract and normative procedure rules match the approved specification.\n- Validators and fixtures cover the procedure's key success, failure, retry, and recovery cases.\n- Repository-configured contract lint/generation checks and the conformance suite pass.\n- Human review confirms one canonical owner and no invented protocol exchange.\n\n## Out of scope\n\nNo Engine or Agent runtime implementation, embedded CA, Control Plane product feature, SFP contract change, or unapproved schema/transport technology decision.",
+        "sort_order": 95,
+        "step_id": "O6",
+        "title": "[TASK][MVP] Define the SF-AOP Operation State Synchronization Contract",
+        "verification_requirements": [
+          {
+            "explanation": "Prove the versioned wire shape, validation, compatibility, and fixtures are authoritative in stateforge-aop.",
+            "kind": "test",
+            "repository_alias": "sf-aop",
+            "required": true,
+            "sort_order": 0,
+            "target": "Run canonical SF-AOP contract validation, configured lint/generation checks, and procedure conformance tests for Operation State Synchronization.",
+            "verification_id": "o6-contract"
+          }
+        ]
+      },
+      {
+        "branch_name": "mvp/sf-aop-operation-state",
+        "context_resources": [],
+        "depends_on": [
+          "A18",
+          "O4",
+          "O6"
+        ],
+        "release": "MVP",
+        "repository_alias": "engine",
+        "required_result": "## Description\n\nImplement the Engine side of Operation State Synchronization in Rust, consuming the canonical SF-AOP contract from `stateforge-aop` (O6 is the blocking contract milestone). Use the [approved SF-AOP specification](https://docs.google.com/document/d/1haknLY2GriCjkvf4AwaICDXJm5nkVOA5-GaYRVYSFNA/edit).\n\n## Outcome\n\nManage subscriptions and accept Agent observations under the current session, reject stale or invalid state, and integrate validated current and terminal state with Engine execution records. Preserve per-operation ordering/gap semantics and terminal evidence without claiming unlimited history.\n\n## Ownership and boundaries\n\nThe Rust Engine owns reusable Engine-side SF-AOP runtime behavior and persistence required by this procedure. `stateforge-aop` owns wire semantics; the Agent owns its client-side and local SFP behavior. The embedding application supplies CA, authorization, and product policy through an integration boundary; the Engine does not become a CA. Profiles, Contracts, and product APIs stay in the Control Plane.\n\n## Required behavior\n\nManage subscriptions and accept Agent observations under the current session, reject stale or invalid state, and integrate validated current and terminal state with Engine execution records. Preserve per-operation ordering/gap semantics and terminal evidence without claiming unlimited history. Keep identifiers, retries, concurrency, retention, resource bounds, error mapping, and startup/shutdown behavior explicit. Import canonical SF-AOP/SFP rules instead of duplicating them.\n\n## Compatibility requirements\n\nPreserve the approved SF-AOP contract and current Agent behavior. Use `stateforge-protocol` as the SFP authority when the Engine interacts with the Agent/Provider path; do not change Agent behavior or wire definitions in this milestone.\n\n## Acceptance criteria\n\n- Rust tests cover the procedure's state transitions, identity, concurrency, persistence, retries, bounds, and failure cases.\n- Canonical contract fixtures pass without a copied wire validator.\n- Isolated peer tests cover Engine behavior; real Engine/Agent process interoperability is verified by the dependent Agent milestone.\n\n## Out of scope\n\nNo Agent changes, canonical protocol changes, embedded CA, Control Plane product APIs, Profiles/Contracts, or Provider Runtime migration.",
+        "sort_order": 96,
+        "step_id": "E6",
+        "title": "[TASK][MVP] Implement Operation State Synchronization in StateForge Engine",
+        "verification_requirements": [
+          {
+            "explanation": "Prove Engine-owned behavior without duplicating protocol semantics or relying on Agent implementation changes.",
+            "kind": "test",
+            "repository_alias": "engine",
+            "required": true,
+            "sort_order": 0,
+            "target": "Run Rust unit, state-transition, concurrency, persistence, and canonical-contract tests for Operation State Synchronization.",
+            "verification_id": "e6-runtime"
+          }
+        ]
+      },
+      {
+        "branch_name": "mvp/sf-aop-operation-state",
+        "context_resources": [],
+        "depends_on": [
+          "A18",
+          "E6",
+          "O4",
+          "O6"
+        ],
+        "release": "MVP",
+        "repository_alias": "agent",
+        "required_result": "## Description\n\nImplement the Agent side of Operation State Synchronization against the Engine and canonical SF-AOP contract. Use the [approved SF-AOP specification](https://docs.google.com/document/d/1haknLY2GriCjkvf4AwaICDXJm5nkVOA5-GaYRVYSFNA/edit).\n\n## Outcome\n\nObserve Provider operation state through SFP, forward live snapshots, durably journal validated observations while SF-AOP is unavailable, and retain terminal evidence separately. Replay with original per-operation sequence after reconnect and fence stale-session updates.\n\n## Ownership and boundaries\n\nThe Rust StateForge Agent owns its SF-AOP client behavior and local operational state. The Rust Engine owns the server-side SF-AOP runtime and host integration; `stateforge-aop` owns the wire contract. SFP Provider communication remains Agent-side and uses `stateforge-protocol` and the Provider Runtime. The embedding application retains product authorization and CA policy.\n\n## Required behavior\n\nObserve Provider operation state through SFP, forward live snapshots, durably journal validated observations while SF-AOP is unavailable, and retain terminal evidence separately. Replay with original per-operation sequence after reconnect and fence stale-session updates. Keep retries, identity, storage, resource bounds, error mapping, and recovery explicit. Use protocol-owned validation and decisions for message-only semantics; add Agent checks only for local state or policy.\n\n## Compatibility requirements\n\nKeep the Agent as the Agent-initiated SF-AOP peer and preserve existing SFP/provider behavior, stable identities, and disconnected-mode guarantees. Do not redefine canonical contracts or imply that an SF-AOP interruption changes Provider operation outcomes.\n\n## Acceptance criteria\n\n- Agent tests cover the procedure's local state, recovery, idempotency, and error cases.\n- Conformance fixtures from `stateforge-aop` pass.\n- Real Engine and Agent processes interoperate over the actual SF-AOP boundary; simulated peers may supplement isolated tests but do not replace this evidence.\n\n## Out of scope\n\nNo Engine implementation changes, SF-AOP/SFP wire-contract changes, Control Plane product or CA administration, Provider Runtime migration, or new generic recovery protocol.",
+        "sort_order": 97,
+        "step_id": "A20",
+        "title": "[TASK][MVP] Implement the Agent Side of Operation State Synchronization",
+        "verification_requirements": [
+          {
+            "explanation": "Prove the paired runtime behavior against canonical conformance fixtures; simulated peers do not substitute for end-to-end evidence.",
+            "kind": "integration",
+            "repository_alias": "agent",
+            "required": true,
+            "sort_order": 0,
+            "target": "Run separate real Engine and Agent processes over SF-AOP for Operation State Synchronization, with the real SFP Provider path where required.",
+            "verification_id": "a20-engine-integration"
+          }
+        ]
+      },
+      {
+        "branch_name": "mvp/sf-aop-trigger-delivery",
+        "context_resources": [],
+        "depends_on": [
+          "O2",
+          "O3"
+        ],
+        "release": "MVP",
+        "repository_alias": "sf-aop",
+        "required_result": "## Description\n\nDefine the canonical SF-AOP wire contract for Trigger Publication and Delivery in `stateforge-aop`, using the [approved SF-AOP specification](https://docs.google.com/document/d/1haknLY2GriCjkvf4AwaICDXJm5nkVOA5-GaYRVYSFNA/edit).\n\n## Outcome\n\nA versioned, testable contract, normative behavior, validation rules, and conformance vectors for Trigger Publication and Delivery are committed for Engine and Agent consumers.\n\n## Ownership and boundaries\n\n`stateforge-aop` owns SF-AOP wire shape, context-independent validation, compatibility rules, and conformance examples. Engine and Agent own their runtime state and local policy. The embedding application owns product authorization, CA administration, and trust decisions. Keep SF-AOP separate from SFP; use `stateforge-protocol` only for canonical SFP contracts. Interpret existing “Control Plane” wording through the approved Engine split.\n\n## Required behavior\n\nDefine Trigger stream publication identity, versioned trigger identifier, payload, acknowledgement dispositions, deduplication, conflict and retry semantics. State explicitly that delivery ordering between distinct publications is not guaranteed and delivery acknowledgement does not guarantee exactly-once Policy execution. Specify field presence, identifiers, ordering, bounds, errors, retry/idempotency, version compatibility, and deterministic valid/invalid vectors. If the approved design has no dedicated exchange, state that explicitly and do not add an RPC.\n\n## Compatibility requirements\n\nPreserve Agent-initiated mTLS, stable Agent identity, independent logical streams, and the approved recovery semantics. Any incompatible wire change is explicitly versioned. Do not redefine SFP behavior or move host/product policy into the protocol.\n\n## Acceptance criteria\n\n- The contract and normative procedure rules match the approved specification.\n- Validators and fixtures cover the procedure's key success, failure, retry, and recovery cases.\n- Repository-configured contract lint/generation checks and the conformance suite pass.\n- Human review confirms one canonical owner and no invented protocol exchange.\n\n## Out of scope\n\nNo Engine or Agent runtime implementation, embedded CA, Control Plane product feature, SFP contract change, or unapproved schema/transport technology decision.",
+        "sort_order": 98,
+        "step_id": "O7",
+        "title": "[TASK][MVP] Define the SF-AOP Trigger Publication and Delivery Contract",
+        "verification_requirements": [
+          {
+            "explanation": "Prove the versioned wire shape, validation, compatibility, and fixtures are authoritative in stateforge-aop.",
+            "kind": "test",
+            "repository_alias": "sf-aop",
+            "required": true,
+            "sort_order": 0,
+            "target": "Run canonical SF-AOP contract validation, configured lint/generation checks, and procedure conformance tests for Trigger Publication and Delivery.",
+            "verification_id": "o7-contract"
+          }
+        ]
+      },
+      {
+        "branch_name": "mvp/sf-aop-trigger-delivery",
+        "context_resources": [],
+        "depends_on": [
+          "A17",
+          "O2",
+          "O3",
+          "O7"
+        ],
+        "release": "MVP",
+        "repository_alias": "engine",
+        "required_result": "## Description\n\nImplement the Engine side of Trigger Publication and Delivery in Rust, consuming the canonical SF-AOP contract from `stateforge-aop` (O7 is the blocking contract milestone). Use the [approved SF-AOP specification](https://docs.google.com/document/d/1haknLY2GriCjkvf4AwaICDXJm5nkVOA5-GaYRVYSFNA/edit).\n\n## Outcome\n\nDurably accept each valid Agent publication before acknowledging, deduplicate by canonical publication identity/content, and expose accepted events to Engine policy execution without changing event identity. Bound pending state and preserve independent retry/acknowledgement semantics.\n\n## Ownership and boundaries\n\nThe Rust Engine owns reusable Engine-side SF-AOP runtime behavior and persistence required by this procedure. `stateforge-aop` owns wire semantics; the Agent owns its client-side and local SFP behavior. The embedding application supplies CA, authorization, and product policy through an integration boundary; the Engine does not become a CA. Profiles, Contracts, and product APIs stay in the Control Plane.\n\n## Required behavior\n\nDurably accept each valid Agent publication before acknowledging, deduplicate by canonical publication identity/content, and expose accepted events to Engine policy execution without changing event identity. Bound pending state and preserve independent retry/acknowledgement semantics. Keep identifiers, retries, concurrency, retention, resource bounds, error mapping, and startup/shutdown behavior explicit. Import canonical SF-AOP/SFP rules instead of duplicating them.\n\n## Compatibility requirements\n\nPreserve the approved SF-AOP contract and current Agent behavior. Use `stateforge-protocol` as the SFP authority when the Engine interacts with the Agent/Provider path; do not change Agent behavior or wire definitions in this milestone.\n\n## Acceptance criteria\n\n- Rust tests cover the procedure's state transitions, identity, concurrency, persistence, retries, bounds, and failure cases.\n- Canonical contract fixtures pass without a copied wire validator.\n- Isolated peer tests cover Engine behavior; real Engine/Agent process interoperability is verified by the dependent Agent milestone.\n\n## Out of scope\n\nNo Agent changes, canonical protocol changes, embedded CA, Control Plane product APIs, Profiles/Contracts, or Provider Runtime migration.",
+        "sort_order": 99,
+        "step_id": "E7",
+        "title": "[TASK][MVP] Implement Trigger Publication and Delivery in StateForge Engine",
+        "verification_requirements": [
+          {
+            "explanation": "Prove Engine-owned behavior without duplicating protocol semantics or relying on Agent implementation changes.",
+            "kind": "test",
+            "repository_alias": "engine",
+            "required": true,
+            "sort_order": 0,
+            "target": "Run Rust unit, state-transition, concurrency, persistence, and canonical-contract tests for Trigger Publication and Delivery.",
+            "verification_id": "e7-runtime"
+          }
+        ]
+      },
+      {
+        "branch_name": "mvp/sf-aop-trigger-delivery",
+        "context_resources": [],
+        "depends_on": [
+          "A16",
+          "A17",
+          "E7",
+          "O2",
+          "O3",
+          "O7"
+        ],
+        "release": "MVP",
+        "repository_alias": "agent",
+        "required_result": "## Description\n\nImplement the Agent side of Trigger Publication and Delivery against the Engine and canonical SF-AOP contract. Use the [approved SF-AOP specification](https://docs.google.com/document/d/1haknLY2GriCjkvf4AwaICDXJm5nkVOA5-GaYRVYSFNA/edit).\n\n## Outcome\n\nDurably accept SFP publications before acknowledging Providers, queue accepted events within bounded capacity, forward them over SF-AOP with identical identity and content, and retain/retry unacknowledged events across stream or session recovery.\n\n## Ownership and boundaries\n\nThe Rust StateForge Agent owns its SF-AOP client behavior and local operational state. The Rust Engine owns the server-side SF-AOP runtime and host integration; `stateforge-aop` owns the wire contract. SFP Provider communication remains Agent-side and uses `stateforge-protocol` and the Provider Runtime. The embedding application retains product authorization and CA policy.\n\n## Required behavior\n\nDurably accept SFP publications before acknowledging Providers, queue accepted events within bounded capacity, forward them over SF-AOP with identical identity and content, and retain/retry unacknowledged events across stream or session recovery. Keep retries, identity, storage, resource bounds, error mapping, and recovery explicit. Use protocol-owned validation and decisions for message-only semantics; add Agent checks only for local state or policy.\n\n## Compatibility requirements\n\nKeep the Agent as the Agent-initiated SF-AOP peer and preserve existing SFP/provider behavior, stable identities, and disconnected-mode guarantees. Do not redefine canonical contracts or imply that an SF-AOP interruption changes Provider operation outcomes.\n\n## Acceptance criteria\n\n- Agent tests cover the procedure's local state, recovery, idempotency, and error cases.\n- Conformance fixtures from `stateforge-aop` pass.\n- Real Engine and Agent processes interoperate over the actual SF-AOP boundary; simulated peers may supplement isolated tests but do not replace this evidence.\n\n## Out of scope\n\nNo Engine implementation changes, SF-AOP/SFP wire-contract changes, Control Plane product or CA administration, Provider Runtime migration, or new generic recovery protocol.",
+        "sort_order": 100,
+        "step_id": "A21",
+        "title": "[TASK][MVP] Implement the Agent Side of Trigger Publication and Delivery",
+        "verification_requirements": [
+          {
+            "explanation": "Prove the paired runtime behavior against canonical conformance fixtures; simulated peers do not substitute for end-to-end evidence.",
+            "kind": "integration",
+            "repository_alias": "agent",
+            "required": true,
+            "sort_order": 0,
+            "target": "Run separate real Engine and Agent processes over SF-AOP for Trigger Publication and Delivery, with the real SFP Provider path where required.",
+            "verification_id": "a21-engine-integration"
+          }
+        ]
+      },
+      {
+        "branch_name": "mvp/sf-aop-agent-credential-lifecycle",
+        "context_resources": [],
+        "depends_on": [
+          "O1",
+          "O2"
+        ],
+        "release": "MVP",
+        "repository_alias": "sf-aop",
+        "required_result": "## Description\n\nDefine the canonical SF-AOP wire contract for Agent Credential Lifecycle in `stateforge-aop`, using the [approved SF-AOP specification](https://docs.google.com/document/d/1haknLY2GriCjkvf4AwaICDXJm5nkVOA5-GaYRVYSFNA/edit).\n\n## Outcome\n\nA versioned, testable contract, normative behavior, validation rules, and conformance vectors for Agent Credential Lifecycle are committed for Engine and Agent consumers.\n\n## Ownership and boundaries\n\n`stateforge-aop` owns SF-AOP wire shape, context-independent validation, compatibility rules, and conformance examples. Engine and Agent own their runtime state and local policy. The embedding application owns product authorization, CA administration, and trust decisions. Keep SF-AOP separate from SFP; use `stateforge-protocol` only for canonical SFP contracts. Interpret existing “Control Plane” wording through the approved Engine split.\n\n## Required behavior\n\nDefine renewal and recovery exchanges, CSR and request identity, replacement trust-material distribution, staged credential activation, replacement-session proof, and preservation of the registered Agent identity. Keep CA rotation schedules and issuance policy with the embedding application. Specify field presence, identifiers, ordering, bounds, errors, retry/idempotency, version compatibility, and deterministic valid/invalid vectors. If the approved design has no dedicated exchange, state that explicitly and do not add an RPC.\n\n## Compatibility requirements\n\nPreserve Agent-initiated mTLS, stable Agent identity, independent logical streams, and the approved recovery semantics. Any incompatible wire change is explicitly versioned. Do not redefine SFP behavior or move host/product policy into the protocol.\n\n## Acceptance criteria\n\n- The contract and normative procedure rules match the approved specification.\n- Validators and fixtures cover the procedure's key success, failure, retry, and recovery cases.\n- Repository-configured contract lint/generation checks and the conformance suite pass.\n- Human review confirms one canonical owner and no invented protocol exchange.\n\n## Out of scope\n\nNo Engine or Agent runtime implementation, embedded CA, Control Plane product feature, SFP contract change, or unapproved schema/transport technology decision.",
+        "sort_order": 101,
+        "step_id": "O8",
+        "title": "[TASK][MVP] Define the SF-AOP Agent Credential Lifecycle Contract",
+        "verification_requirements": [
+          {
+            "explanation": "Prove the versioned wire shape, validation, compatibility, and fixtures are authoritative in stateforge-aop.",
+            "kind": "test",
+            "repository_alias": "sf-aop",
+            "required": true,
+            "sort_order": 0,
+            "target": "Run canonical SF-AOP contract validation, configured lint/generation checks, and procedure conformance tests for Agent Credential Lifecycle.",
+            "verification_id": "o8-contract"
+          }
+        ]
+      },
+      {
+        "branch_name": "mvp/sf-aop-agent-credential-lifecycle",
+        "context_resources": [],
+        "depends_on": [
+          "O1",
+          "O2",
+          "O8"
+        ],
+        "release": "MVP",
+        "repository_alias": "engine",
+        "required_result": "## Description\n\nImplement the Engine side of Agent Credential Lifecycle in Rust, consuming the canonical SF-AOP contract from `stateforge-aop` (O8 is the blocking contract milestone). Use the [approved SF-AOP specification](https://docs.google.com/document/d/1haknLY2GriCjkvf4AwaICDXJm5nkVOA5-GaYRVYSFNA/edit).\n\n## Outcome\n\nRoute renewal, trust-material, and recovery exchanges through a host-owned credential integration boundary; preserve request identity and issuance outcomes, stage replacements, and support activation through a fresh session. Do not embed a CA or make administrative trust decisions.\n\n## Ownership and boundaries\n\nThe Rust Engine owns reusable Engine-side SF-AOP runtime behavior and persistence required by this procedure. `stateforge-aop` owns wire semantics; the Agent owns its client-side and local SFP behavior. The embedding application supplies CA, authorization, and product policy through an integration boundary; the Engine does not become a CA. Profiles, Contracts, and product APIs stay in the Control Plane.\n\n## Required behavior\n\nRoute renewal, trust-material, and recovery exchanges through a host-owned credential integration boundary; preserve request identity and issuance outcomes, stage replacements, and support activation through a fresh session. Do not embed a CA or make administrative trust decisions. Keep identifiers, retries, concurrency, retention, resource bounds, error mapping, and startup/shutdown behavior explicit. Import canonical SF-AOP/SFP rules instead of duplicating them.\n\n## Compatibility requirements\n\nPreserve the approved SF-AOP contract and current Agent behavior. Use `stateforge-protocol` as the SFP authority when the Engine interacts with the Agent/Provider path; do not change Agent behavior or wire definitions in this milestone.\n\n## Acceptance criteria\n\n- Rust tests cover the procedure's state transitions, identity, concurrency, persistence, retries, bounds, and failure cases.\n- Canonical contract fixtures pass without a copied wire validator.\n- Isolated peer tests cover Engine behavior; real Engine/Agent process interoperability is verified by the dependent Agent milestone.\n\n## Out of scope\n\nNo Agent changes, canonical protocol changes, embedded CA, Control Plane product APIs, Profiles/Contracts, or Provider Runtime migration.",
+        "sort_order": 102,
+        "step_id": "E8",
+        "title": "[TASK][MVP] Implement Agent Credential Lifecycle in StateForge Engine",
+        "verification_requirements": [
+          {
+            "explanation": "Prove Engine-owned behavior without duplicating protocol semantics or relying on Agent implementation changes.",
+            "kind": "test",
+            "repository_alias": "engine",
+            "required": true,
+            "sort_order": 0,
+            "target": "Run Rust unit, state-transition, concurrency, persistence, and canonical-contract tests for Agent Credential Lifecycle.",
+            "verification_id": "e8-runtime"
+          }
+        ]
+      },
+      {
+        "branch_name": "mvp/sf-aop-agent-credential-lifecycle",
+        "context_resources": [],
+        "depends_on": [
+          "A15",
+          "A16",
+          "E8",
+          "O1",
+          "O2",
+          "O8"
+        ],
+        "release": "MVP",
+        "repository_alias": "agent",
+        "required_result": "## Description\n\nImplement the Agent side of Agent Credential Lifecycle against the Engine and canonical SF-AOP contract. Use the [approved SF-AOP specification](https://docs.google.com/document/d/1haknLY2GriCjkvf4AwaICDXJm5nkVOA5-GaYRVYSFNA/edit).\n\n## Outcome\n\nGenerate replacement key material and CSRs locally, submit and resume stable renewal/recovery requests, durably stage replacement credentials and trust material, prove usability through a fresh session, then retire old credentials without changing agent_id.\n\n## Ownership and boundaries\n\nThe Rust StateForge Agent owns its SF-AOP client behavior and local operational state. The Rust Engine owns the server-side SF-AOP runtime and host integration; `stateforge-aop` owns the wire contract. SFP Provider communication remains Agent-side and uses `stateforge-protocol` and the Provider Runtime. The embedding application retains product authorization and CA policy.\n\n## Required behavior\n\nGenerate replacement key material and CSRs locally, submit and resume stable renewal/recovery requests, durably stage replacement credentials and trust material, prove usability through a fresh session, then retire old credentials without changing agent_id. Keep retries, identity, storage, resource bounds, error mapping, and recovery explicit. Use protocol-owned validation and decisions for message-only semantics; add Agent checks only for local state or policy.\n\n## Compatibility requirements\n\nKeep the Agent as the Agent-initiated SF-AOP peer and preserve existing SFP/provider behavior, stable identities, and disconnected-mode guarantees. Do not redefine canonical contracts or imply that an SF-AOP interruption changes Provider operation outcomes.\n\n## Acceptance criteria\n\n- Agent tests cover the procedure's local state, recovery, idempotency, and error cases.\n- Conformance fixtures from `stateforge-aop` pass.\n- Real Engine and Agent processes interoperate over the actual SF-AOP boundary; simulated peers may supplement isolated tests but do not replace this evidence.\n\n## Out of scope\n\nNo Engine implementation changes, SF-AOP/SFP wire-contract changes, Control Plane product or CA administration, Provider Runtime migration, or new generic recovery protocol.",
+        "sort_order": 103,
+        "step_id": "A22",
+        "title": "[TASK][MVP] Implement the Agent Side of Agent Credential Lifecycle",
+        "verification_requirements": [
+          {
+            "explanation": "Prove the paired runtime behavior against canonical conformance fixtures; simulated peers do not substitute for end-to-end evidence.",
+            "kind": "integration",
+            "repository_alias": "agent",
+            "required": true,
+            "sort_order": 0,
+            "target": "Run separate real Engine and Agent processes over SF-AOP for Agent Credential Lifecycle, with the real SFP Provider path where required.",
+            "verification_id": "a22-engine-integration"
+          }
+        ]
+      },
+      {
+        "branch_name": "mvp/sf-aop-agent-revocation",
+        "context_resources": [],
+        "depends_on": [
+          "O2",
+          "O8"
+        ],
+        "release": "MVP",
+        "repository_alias": "sf-aop",
+        "required_result": "## Description\n\nDefine the canonical SF-AOP wire contract for Agent Revocation in `stateforge-aop`, using the [approved SF-AOP specification](https://docs.google.com/document/d/1haknLY2GriCjkvf4AwaICDXJm5nkVOA5-GaYRVYSFNA/edit).\n\n## Outcome\n\nA versioned, testable contract, normative behavior, validation rules, and conformance vectors for Agent Revocation are committed for Engine and Agent consumers.\n\n## Ownership and boundaries\n\n`stateforge-aop` owns SF-AOP wire shape, context-independent validation, compatibility rules, and conformance examples. Engine and Agent own their runtime state and local policy. The embedding application owns product authorization, CA administration, and trust decisions. Keep SF-AOP separate from SFP; use `stateforge-protocol` only for canonical SFP contracts. Interpret existing “Control Plane” wording through the approved Engine split.\n\n## Required behavior\n\nSpecify revocation as an embedding-application authorization decision enforced by the Engine: invalidate session authority, terminate streams, and reject later establishment. Keep certificate revocation distinct. The approved design requires no dedicated SF-AOP revocation exchange and does not infer local operation cancellation. Specify field presence, identifiers, ordering, bounds, errors, retry/idempotency, version compatibility, and deterministic valid/invalid vectors. If the approved design has no dedicated exchange, state that explicitly and do not add an RPC.\n\n## Compatibility requirements\n\nPreserve Agent-initiated mTLS, stable Agent identity, independent logical streams, and the approved recovery semantics. Any incompatible wire change is explicitly versioned. Do not redefine SFP behavior or move host/product policy into the protocol.\n\n## Acceptance criteria\n\n- The contract and normative procedure rules match the approved specification.\n- Validators and fixtures cover the procedure's key success, failure, retry, and recovery cases.\n- Repository-configured contract lint/generation checks and the conformance suite pass.\n- Human review confirms one canonical owner and no invented protocol exchange.\n\n## Out of scope\n\nNo Engine or Agent runtime implementation, embedded CA, Control Plane product feature, SFP contract change, or unapproved schema/transport technology decision.",
+        "sort_order": 104,
+        "step_id": "O9",
+        "title": "[TASK][MVP] Define the SF-AOP Agent Revocation Contract",
+        "verification_requirements": [
+          {
+            "explanation": "Prove the versioned wire shape, validation, compatibility, and fixtures are authoritative in stateforge-aop.",
+            "kind": "test",
+            "repository_alias": "sf-aop",
+            "required": true,
+            "sort_order": 0,
+            "target": "Run canonical SF-AOP contract validation, configured lint/generation checks, and procedure conformance tests for Agent Revocation.",
+            "verification_id": "o9-contract"
+          }
+        ]
+      },
+      {
+        "branch_name": "mvp/sf-aop-agent-revocation",
+        "context_resources": [],
+        "depends_on": [
+          "E2",
+          "E8",
+          "O2",
+          "O8"
+        ],
+        "release": "MVP",
+        "repository_alias": "engine",
+        "required_result": "## Description\n\nImplement the Engine side of Agent Revocation in Rust, consuming the canonical SF-AOP contract from `stateforge-aop` (O9 is the blocking contract milestone). Use the [approved SF-AOP specification](https://docs.google.com/document/d/1haknLY2GriCjkvf4AwaICDXJm5nkVOA5-GaYRVYSFNA/edit).\n\n## Outcome\n\nConsume the host application's current Agent-authorization decision, durably enforce revocation, invalidate all related session authority, terminate active streams, and reject subsequent establishment regardless of certificate validity. Preserve Agent identity and do not terminate already admitted local Provider operations.\n\n## Ownership and boundaries\n\nThe Rust Engine owns reusable Engine-side SF-AOP runtime behavior and persistence required by this procedure. `stateforge-aop` owns wire semantics; the Agent owns its client-side and local SFP behavior. The embedding application supplies CA, authorization, and product policy through an integration boundary; the Engine does not become a CA. Profiles, Contracts, and product APIs stay in the Control Plane.\n\n## Required behavior\n\nConsume the host application's current Agent-authorization decision, durably enforce revocation, invalidate all related session authority, terminate active streams, and reject subsequent establishment regardless of certificate validity. Preserve Agent identity and do not terminate already admitted local Provider operations. Keep identifiers, retries, concurrency, retention, resource bounds, error mapping, and startup/shutdown behavior explicit. Import canonical SF-AOP/SFP rules instead of duplicating them.\n\n## Compatibility requirements\n\nPreserve the approved SF-AOP contract and current Agent behavior. Use `stateforge-protocol` as the SFP authority when the Engine interacts with the Agent/Provider path; do not change Agent behavior or wire definitions in this milestone.\n\n## Acceptance criteria\n\n- Rust tests cover the procedure's state transitions, identity, concurrency, persistence, retries, bounds, and failure cases.\n- Canonical contract fixtures pass without a copied wire validator.\n- Isolated peer tests cover Engine behavior; real Engine/Agent process interoperability is verified by the dependent Agent milestone.\n\n## Out of scope\n\nNo Agent changes, canonical protocol changes, embedded CA, Control Plane product APIs, Profiles/Contracts, or Provider Runtime migration.",
+        "sort_order": 105,
+        "step_id": "E9",
+        "title": "[TASK][MVP] Implement Agent Revocation in StateForge Engine",
+        "verification_requirements": [
+          {
+            "explanation": "Prove Engine-owned behavior without duplicating protocol semantics or relying on Agent implementation changes.",
+            "kind": "test",
+            "repository_alias": "engine",
+            "required": true,
+            "sort_order": 0,
+            "target": "Run Rust unit, state-transition, concurrency, persistence, and canonical-contract tests for Agent Revocation.",
+            "verification_id": "e9-runtime"
+          }
+        ]
+      },
+      {
+        "branch_name": "mvp/sf-aop-agent-revocation",
+        "context_resources": [],
+        "depends_on": [
+          "A16",
+          "A22",
+          "E9",
+          "O2",
+          "O8"
+        ],
+        "release": "MVP",
+        "repository_alias": "agent",
+        "required_result": "## Description\n\nImplement the Agent side of Agent Revocation against the Engine and canonical SF-AOP contract. Use the [approved SF-AOP specification](https://docs.google.com/document/d/1haknLY2GriCjkvf4AwaICDXJm5nkVOA5-GaYRVYSFNA/edit).\n\n## Outcome\n\nHandle server-side stream termination and rejected reconnection while revoked, preserve existing disconnected-mode SFP responsibilities and admitted operations, and establish a fresh session only after valid reauthorization and credentials. Do not add a revocation RPC or infer operation failure.\n\n## Ownership and boundaries\n\nThe Rust StateForge Agent owns its SF-AOP client behavior and local operational state. The Rust Engine owns the server-side SF-AOP runtime and host integration; `stateforge-aop` owns the wire contract. SFP Provider communication remains Agent-side and uses `stateforge-protocol` and the Provider Runtime. The embedding application retains product authorization and CA policy.\n\n## Required behavior\n\nHandle server-side stream termination and rejected reconnection while revoked, preserve existing disconnected-mode SFP responsibilities and admitted operations, and establish a fresh session only after valid reauthorization and credentials. Do not add a revocation RPC or infer operation failure. Keep retries, identity, storage, resource bounds, error mapping, and recovery explicit. Use protocol-owned validation and decisions for message-only semantics; add Agent checks only for local state or policy.\n\n## Compatibility requirements\n\nKeep the Agent as the Agent-initiated SF-AOP peer and preserve existing SFP/provider behavior, stable identities, and disconnected-mode guarantees. Do not redefine canonical contracts or imply that an SF-AOP interruption changes Provider operation outcomes.\n\n## Acceptance criteria\n\n- Agent tests cover the procedure's local state, recovery, idempotency, and error cases.\n- Conformance fixtures from `stateforge-aop` pass.\n- Real Engine and Agent processes interoperate over the actual SF-AOP boundary; simulated peers may supplement isolated tests but do not replace this evidence.\n\n## Out of scope\n\nNo Engine implementation changes, SF-AOP/SFP wire-contract changes, Control Plane product or CA administration, Provider Runtime migration, or new generic recovery protocol.",
+        "sort_order": 106,
+        "step_id": "A23",
+        "title": "[TASK][MVP] Implement the Agent Side of Agent Revocation",
+        "verification_requirements": [
+          {
+            "explanation": "Prove the paired runtime behavior against canonical conformance fixtures; simulated peers do not substitute for end-to-end evidence.",
+            "kind": "integration",
+            "repository_alias": "agent",
+            "required": true,
+            "sort_order": 0,
+            "target": "Run separate real Engine and Agent processes over SF-AOP for Agent Revocation, with the real SFP Provider path where required.",
+            "verification_id": "a23-engine-integration"
+          }
+        ]
+      },
+      {
+        "branch_name": "mvp/policer-policy-model-lifecycle",
+        "context_resources": [
+          {
+            "authority": "canonical",
+            "context_id": "pl1-full-source",
+            "explanation": "Complete user-supplied Policer milestone text retained verbatim; use the corresponding numbered milestone as the full acceptance and boundary specification.",
+            "path": "docs/policer/STATEFORGE_POLICER_IMPLEMENTATION_MILESTONES.md",
+            "repository_alias": "engine",
+            "required": true,
+            "role": "must_understand",
+            "selector_kind": "file",
+            "selector_value": null,
+            "sort_order": 0
+          },
+          {
+            "authority": "canonical",
+            "context_id": "pl1-1",
+            "explanation": "Apply the DPT implementation workflow and preserve prerequisite and cross-repository ownership boundaries.",
+            "path": ".agents/skills/stateforge-dpt-milestone",
+            "repository_alias": "agent",
+            "required": true,
+            "role": "must_understand",
+            "selector_kind": "directory",
+            "selector_value": null,
+            "sort_order": 1
+          },
+          {
+            "authority": "canonical",
+            "context_id": "pl1-2",
+            "explanation": "Keep Engine Policy execution separate from SFP contract ownership, Agent behavior, Provider execution, and Control Plane product abstractions.",
+            "path": "docs/v0.1.0/reference/responsibility-boundaries.md",
+            "repository_alias": "protocol",
+            "required": true,
+            "role": "must_understand",
+            "selector_kind": "file",
+            "selector_value": null,
+            "sort_order": 2
+          },
+          {
+            "authority": "compatibility",
+            "context_id": "pl1-3",
+            "explanation": "Preserve canonical concrete Provider capability identifiers and Manifest schema semantics.",
+            "path": "proto/stateforge_protocol/sfp/manifest/v1/manifest.proto",
+            "repository_alias": "protocol",
+            "required": true,
+            "role": "must_verify",
+            "selector_kind": "file",
+            "selector_value": null,
+            "sort_order": 3
+          }
+        ],
+        "depends_on": [],
+        "release": "MVP",
+        "repository_alias": "engine",
+        "required_result": "## Description\n\nImplement the Rust Policer executable Policy model and lifecycle in StateForge Engine. The complete user-supplied requirements are preserved in the Engine Context file docs/policer/STATEFORGE_POLICER_IMPLEMENTATION_MILESTONES.md under “Milestone 1 — Policer: Executable Policy Model and Lifecycle Management”; that source is normative.\n\n## Outcome\n\nApplications can register, validate, retrieve, version, enable, disable, roll back, and archive concrete Policies without owning a separate Policy registry. Each accepted execution pins one immutable executable version through active and retained history.\n\n## Ownership and boundaries\n\nPolicer owns Policy identity, executable representation/versioning, validation, activation, archival, and retention. The embedding application owns authoring UI, authentication/authorization, authorship, and product metadata. Profiles and Contracts remain Control Plane concepts; Policer does not install or resolve them. SF-AOP owns Agent communication and Provider inventory; Providers execute Operations.\n\n## Required behavior\n\n- Represent Policy execution as a directed acyclic graph of concrete Provider Operation/Trigger nodes and Policer Logic nodes. Support sequential/concurrent paths, conditionals, convergence, independent entry points, typed bindings, and explicit structured iteration; reject arbitrary cycles.\n- Keep stable Policy identity separate from immutable executable versions. Every execution pins exactly one committed version. Validate node/edge identity, graph structure, entry points, iteration scope, determinable capability/schema bindings, and execution configuration with actionable errors.\n- Coordinate version publication atomically with initiation. Rollback selects a prior version for future work. Disable/archive prevent new executions without cancelling accepted work. Retain versions needed by active or retained history.\n- Persist lifecycle state through the separately approved Engine persistence architecture.\n\n## Compatibility requirements\n\nRemain embeddable without Control Plane. Reference only concrete capabilities aligned with SF-AOP inventory and SFP Manifests; preserve execution versions and outcomes across later Policy changes. Policy activation is separate from cancellation.\n\n## Acceptance criteria\n\nRust tests cover valid sequential, concurrent/convergent, and iterative graphs; invalid cycles/references/entry points/bindings; version publication races; immutable execution-version pinning; rollback; disable/re-enable; archival; and retained history.\n\n## Out of scope\n\nControl Plane UI, visual authoring, Profiles/Contracts, Contract evaluation, Provider deployment, marketplace, database technology choice, and language SDK bindings.",
+        "sort_order": 107,
+        "step_id": "PL1",
+        "title": "[TASK][MVP] Implement Policer: Executable Policy Model and Lifecycle Management in StateForge Engine",
+        "verification_requirements": [
+          {
+            "explanation": "Prove registration validation and graph representation behavior.",
+            "kind": "test",
+            "repository_alias": "engine",
+            "required": true,
+            "sort_order": 0,
+            "target": "Rust tests reject malformed DAGs, arbitrary cycles, invalid entry points, dangling references, and statically invalid bindings while accepting sequential, concurrent, convergent, and structured-iteration definitions.",
+            "verification_id": "pl1-policy-validation"
+          },
+          {
+            "explanation": "Prove lifecycle changes do not mutate accepted executions or historical versions.",
+            "kind": "test",
+            "repository_alias": "engine",
+            "required": true,
+            "sort_order": 1,
+            "target": "Rust tests cover stable Policy identity, immutable versions, atomic publication versus execution initiation, pinned versions, rollback, enable/disable, archive, retention, and concurrent races.",
+            "verification_id": "pl1-version-lifecycle"
+          }
+        ]
+      },
+      {
+        "branch_name": "mvp/policer-capability-binding",
+        "context_resources": [
+          {
+            "authority": "canonical",
+            "context_id": "pl2-full-source",
+            "explanation": "Complete user-supplied Policer milestone text retained verbatim; use the corresponding numbered milestone as the full acceptance and boundary specification.",
+            "path": "docs/policer/STATEFORGE_POLICER_IMPLEMENTATION_MILESTONES.md",
+            "repository_alias": "engine",
+            "required": true,
+            "role": "must_understand",
+            "selector_kind": "file",
+            "selector_value": null,
+            "sort_order": 0
+          },
+          {
+            "authority": "canonical",
+            "context_id": "pl2-1",
+            "explanation": "Apply the DPT implementation workflow and preserve prerequisite and cross-repository ownership boundaries.",
+            "path": ".agents/skills/stateforge-dpt-milestone",
+            "repository_alias": "agent",
+            "required": true,
+            "role": "must_understand",
+            "selector_kind": "directory",
+            "selector_value": null,
+            "sort_order": 1
+          },
+          {
+            "authority": "canonical",
+            "context_id": "pl2-2",
+            "explanation": "Keep Engine Policy execution separate from SFP contract ownership, Agent behavior, Provider execution, and Control Plane product abstractions.",
+            "path": "docs/v0.1.0/reference/responsibility-boundaries.md",
+            "repository_alias": "protocol",
+            "required": true,
+            "role": "must_understand",
+            "selector_kind": "file",
+            "selector_value": null,
+            "sort_order": 2
+          },
+          {
+            "authority": "compatibility",
+            "context_id": "pl2-3",
+            "explanation": "Use the canonical versioned SFP Manifest wire shape for concrete capabilities and schemas.",
+            "path": "proto/stateforge_protocol/sfp/manifest/v1/manifest.proto",
+            "repository_alias": "protocol",
+            "required": true,
+            "role": "must_verify",
+            "selector_kind": "file",
+            "selector_value": null,
+            "sort_order": 3
+          },
+          {
+            "authority": "compatibility",
+            "context_id": "pl2-4",
+            "explanation": "Use canonical Manifest validation and schema semantics; do not copy or redefine them.",
+            "path": "src/stateforge_protocol/sfp/manifest/v1/validation.py",
+            "repository_alias": "protocol",
+            "required": true,
+            "role": "must_verify",
+            "selector_kind": "file",
+            "selector_value": null,
+            "sort_order": 4
+          },
+          {
+            "authority": "compatibility",
+            "context_id": "pl2-5",
+            "explanation": "Preserve current Agent-side Manifest consumption and Provider identity behavior.",
+            "path": "src/stateforge_agent/_sfp/_services/manifest",
+            "repository_alias": "agent",
+            "required": true,
+            "role": "must_understand",
+            "selector_kind": "directory",
+            "selector_value": null,
+            "sort_order": 5
+          }
+        ],
+        "depends_on": [
+          "A17",
+          "E3",
+          "P1",
+          "P2",
+          "PL1"
+        ],
+        "release": "MVP",
+        "repository_alias": "engine",
+        "required_result": "## Description\n\nImplement Policer capability binding and typed execution data using Provider inventory delivered through SF-AOP. The complete user-supplied requirements are preserved in the Engine Context file docs/policer/STATEFORGE_POLICER_IMPLEMENTATION_MILESTONES.md under “Milestone 2 — Policer: Concrete Capability Binding and Typed Execution Context”; that source is normative.\n\n## Outcome\n\nA Policy resolves nodes to concrete Provider instances, constructs schema-valid Operation inputs from execution data, and consumes immutable outputs. Concurrent executions, branches, and iterations remain isolated.\n\n## Ownership and boundaries\n\nPolicer owns capability references, static/dynamic instance selection, Execution Context, typed bindings, data-dependency validation, runtime input resolution, and pre-dispatch validation. SF-AOP owns Agent communication, inventory synchronization, invocation/admission, and Operation-State synchronization. Providers own capability schemas and execution. Policer must not implement SFP or call Providers directly.\n\n## Required behavior\n\n- Bind Operation and Trigger nodes to concrete declared capabilities and Provider instances; identify a Provider independently of its current Agent route.\n- Support static binding without substitution and Policy-defined dynamic selection over available inventory. Resolve to one concrete instance before invocation creation; define missing and ambiguous outcomes, enforce capability/schema requirements, and expose selection.\n- Once created, an invocation’s target and immutable request never change. SF-AOP retries preserve its identity; target change requires distinct authorized execution intent.\n- Give each execution an isolated Context containing initial inputs, applicable Trigger data, committed node outputs, iteration scope, and required execution metadata. Outputs are immutable and separately scoped per branch/iteration.\n- Bind inputs explicitly from typed literals, initial inputs, Trigger data, prior outputs, iteration data, or supported typed expressions. Keep Control Flow distinct from Data Flow; dispatch only when both are ready.\n- Validate determinable references and schemas at registration, then validate actual resolved values against the concrete schema at execution. Distinguish pending from unavailable data and account for skipped/unreachable branches.\n\n## Compatibility requirements\n\nUse canonical SFP Manifest schemas and Engine-side SF-AOP inventory. Do not introduce virtual capabilities, Contract resolution, implicit failover, or shared mutable execution data. Preserve request/target identity and make outputs recoverable through Engine persistence.\n\n## Acceptance criteria\n\nRust tests cover static/dynamic/ambiguous selection, no silent failover, schema mismatch, explicit binding and output isolation, concurrent executions/iterations, pending versus skipped data, and preservation of invocation identity/target/request during recovery.\n\n## Out of scope\n\nProfiles/Contracts, vendor-neutral capabilities, implicit Provider failover, Provider schema implementation/deployment, visual editors, and final SDK signatures.",
+        "sort_order": 108,
+        "step_id": "PL2",
+        "title": "[TASK][MVP] Implement Policer: Concrete Capability Binding and Typed Execution Context in StateForge Engine",
+        "verification_requirements": [
+          {
+            "explanation": "Prove capability resolution chooses a concrete Provider and preserves target immutability.",
+            "kind": "test",
+            "repository_alias": "engine",
+            "required": true,
+            "sort_order": 0,
+            "target": "Tests cover static Provider binding, dynamic selection, missing and ambiguous candidates, concrete capability resolution, schema compatibility, and no silent substitution.",
+            "verification_id": "pl2-binding-selection"
+          },
+          {
+            "explanation": "Prove typed execution data is isolated and dispatch waits for required values.",
+            "kind": "test",
+            "repository_alias": "engine",
+            "required": true,
+            "sort_order": 1,
+            "target": "Tests cover explicit literal/input/trigger/output bindings, immutable outputs, scope isolation, runtime schema validation, pending versus unavailable data, and skipped branches.",
+            "verification_id": "pl2-typed-context"
+          },
+          {
+            "explanation": "Prove Policer delegates protocol recovery without mutating invocation intent.",
+            "kind": "test",
+            "repository_alias": "engine",
+            "required": true,
+            "sort_order": 2,
+            "target": "Tests interrupt communication after invocation creation and verify retries retain the original invocation identity, target, and immutable request.",
+            "verification_id": "pl2-retry-identity"
+          }
+        ]
+      },
+      {
+        "branch_name": "mvp/policer-execution-initiation",
+        "context_resources": [
+          {
+            "authority": "canonical",
+            "context_id": "pl3-full-source",
+            "explanation": "Complete user-supplied Policer milestone text retained verbatim; use the corresponding numbered milestone as the full acceptance and boundary specification.",
+            "path": "docs/policer/STATEFORGE_POLICER_IMPLEMENTATION_MILESTONES.md",
+            "repository_alias": "engine",
+            "required": true,
+            "role": "must_understand",
+            "selector_kind": "file",
+            "selector_value": null,
+            "sort_order": 0
+          },
+          {
+            "authority": "canonical",
+            "context_id": "pl3-1",
+            "explanation": "Apply the DPT implementation workflow and preserve prerequisite and cross-repository ownership boundaries.",
+            "path": ".agents/skills/stateforge-dpt-milestone",
+            "repository_alias": "agent",
+            "required": true,
+            "role": "must_understand",
+            "selector_kind": "directory",
+            "selector_value": null,
+            "sort_order": 1
+          },
+          {
+            "authority": "canonical",
+            "context_id": "pl3-2",
+            "explanation": "Keep Engine Policy execution separate from SFP contract ownership, Agent behavior, Provider execution, and Control Plane product abstractions.",
+            "path": "docs/v0.1.0/reference/responsibility-boundaries.md",
+            "repository_alias": "protocol",
+            "required": true,
+            "role": "must_understand",
+            "selector_kind": "file",
+            "selector_value": null,
+            "sort_order": 2
+          },
+          {
+            "authority": "compatibility",
+            "context_id": "pl3-3",
+            "explanation": "Preserve SFP Trigger identity, acceptance, retransmission, and deduplication guarantees.",
+            "path": "docs/v0.1.0/procedures/triggers.md",
+            "repository_alias": "protocol",
+            "required": true,
+            "role": "must_understand",
+            "selector_kind": "file",
+            "selector_value": null,
+            "sort_order": 3
+          },
+          {
+            "authority": "compatibility",
+            "context_id": "pl3-4",
+            "explanation": "Use the canonical versioned Trigger publication contract.",
+            "path": "src/stateforge_protocol/sfp/trigger_publication",
+            "repository_alias": "protocol",
+            "required": true,
+            "role": "must_verify",
+            "selector_kind": "directory",
+            "selector_value": null,
+            "sort_order": 4
+          },
+          {
+            "authority": "compatibility",
+            "context_id": "pl3-5",
+            "explanation": "Preserve current Agent Trigger publication acceptance and delivery behavior.",
+            "path": "src/stateforge_agent/_sfp/_services/trigger_publication",
+            "repository_alias": "agent",
+            "required": true,
+            "role": "must_verify",
+            "selector_kind": "directory",
+            "selector_value": null,
+            "sort_order": 5
+          }
+        ],
+        "depends_on": [
+          "A18",
+          "A21",
+          "E4",
+          "E7",
+          "P3",
+          "P4",
+          "PL1",
+          "PL2"
+        ],
+        "release": "MVP",
+        "repository_alias": "engine",
+        "required_result": "## Description\n\nImplement Trigger-driven and programmatic Policy execution initiation in Rust Policer. The complete user-supplied requirements are preserved in the Engine Context file docs/policer/STATEFORGE_POLICER_IMPLEMENTATION_MILESTONES.md under “Milestone 3 — Policer: Policy Execution Initiation”; that source is normative.\n\n## Outcome\n\nAn enabled Policy can start from a matching accepted Provider Trigger or an Engine-facing programmatic request. Each accepted initiation creates an independent execution bound to one entry point and immutable Policy version; duplicate delivery does not duplicate a committed initiation.\n\n## Ownership and boundaries\n\nPolicer owns entry-point definitions, matching, programmatic initiation, execution identity/context, version and activation checks, and durable initiation decisions. SF-AOP owns Trigger reception, durable acceptance/acknowledgment, publication identity, and protocol deduplication. The embedding application owns UI, REST, authorization, and product workflows. Trigger acknowledgments do not wait for Policy completion.\n\n## Required behavior\n\n- Support multiple Trigger and programmatic entry points with defined initial data; multiple entries may converge downstream.\n- Match accepted publications using concrete Provider instance, declared Trigger ID, and Policy rules. One publication may independently initiate multiple matching Policies/entries. Retransmission must not repeat an already committed publication-to-entry initiation and must not suppress other matches.\n- Programmatic initiation identifies Policy and entry point, validates inputs and activation, chooses a complete committed version, and creates a distinct execution without a synthetic Trigger.\n- Validate shared downstream inputs against every reachable entry point and its schema.\n- Persist the association among accepted publication, matching decision, and execution creation. A crash after Trigger acceptance must not lose work or duplicate committed work. Define ordering against activation/version changes without assuming global Trigger order.\n- Record execution identity, Policy/version, entry point, publication association where applicable, validated initial data, initial state, and scheduler availability.\n\n## Compatibility requirements\n\nPreserve canonical SFP Trigger IDs, acceptance, retransmission, and deduplication and the SF-AOP Trigger Stream. Do not correlate independent publications or require Control Plane availability.\n\n## Acceptance criteria\n\nTests cover real Agent-delivered matching/nonmatching Triggers, multiple Policies/entries, duplicate retransmission, programmatic invocation and invalid inputs, activation/version races, schema availability across entries, and restart after durable acceptance without loss or duplicate initiation.\n\n## Out of scope\n\nCron/calendar services, cross-publication correlation, waiting for more Triggers, Provider Trigger implementation, Control Plane APIs/UI, and SDK packaging.",
+        "sort_order": 109,
+        "step_id": "PL3",
+        "title": "[TASK][MVP] Implement Policer: Policy Execution Initiation in StateForge Engine",
+        "verification_requirements": [
+          {
+            "explanation": "Prove Trigger deduplication is associated with each committed matching entry point.",
+            "kind": "test",
+            "repository_alias": "engine",
+            "required": true,
+            "sort_order": 0,
+            "target": "Tests cover matching and nonmatching real Agent-delivered Trigger publications, multiple matching Policies, independent entry points, and retransmission without duplicate initiation.",
+            "verification_id": "pl3-trigger-initiation"
+          },
+          {
+            "explanation": "Prove initiation works without fabricating a Provider Trigger or requiring the Control Plane.",
+            "kind": "test",
+            "repository_alias": "engine",
+            "required": true,
+            "sort_order": 1,
+            "target": "Tests cover programmatic invocation, entry point selection, input validation, activation checks, and immutable Policy version selection.",
+            "verification_id": "pl3-programmatic-initiation"
+          },
+          {
+            "explanation": "Prove acceptance and downstream initiation have a crash-safe processing boundary.",
+            "kind": "test",
+            "repository_alias": "engine",
+            "required": true,
+            "sort_order": 2,
+            "target": "Fault-injection tests interrupt processing after durable Trigger acceptance and during execution creation, then recover without silently losing or duplicating committed work.",
+            "verification_id": "pl3-durable-processing"
+          }
+        ]
+      },
+      {
+        "branch_name": "mvp/policer-scheduling-synchronization",
+        "context_resources": [
+          {
+            "authority": "canonical",
+            "context_id": "pl4-full-source",
+            "explanation": "Complete user-supplied Policer milestone text retained verbatim; use the corresponding numbered milestone as the full acceptance and boundary specification.",
+            "path": "docs/policer/STATEFORGE_POLICER_IMPLEMENTATION_MILESTONES.md",
+            "repository_alias": "engine",
+            "required": true,
+            "role": "must_understand",
+            "selector_kind": "file",
+            "selector_value": null,
+            "sort_order": 0
+          },
+          {
+            "authority": "canonical",
+            "context_id": "pl4-1",
+            "explanation": "Apply the DPT implementation workflow and preserve prerequisite and cross-repository ownership boundaries.",
+            "path": ".agents/skills/stateforge-dpt-milestone",
+            "repository_alias": "agent",
+            "required": true,
+            "role": "must_understand",
+            "selector_kind": "directory",
+            "selector_value": null,
+            "sort_order": 1
+          },
+          {
+            "authority": "canonical",
+            "context_id": "pl4-2",
+            "explanation": "Keep Engine Policy execution separate from SFP contract ownership, Agent behavior, Provider execution, and Control Plane product abstractions.",
+            "path": "docs/v0.1.0/reference/responsibility-boundaries.md",
+            "repository_alias": "protocol",
+            "required": true,
+            "role": "must_understand",
+            "selector_kind": "file",
+            "selector_value": null,
+            "sort_order": 2
+          },
+          {
+            "authority": "compatibility",
+            "context_id": "pl4-3",
+            "explanation": "Preserve canonical Operation admission identity and disposition behavior.",
+            "path": "src/stateforge_protocol/sfp/operation_admission",
+            "repository_alias": "protocol",
+            "required": true,
+            "role": "must_verify",
+            "selector_kind": "directory",
+            "selector_value": null,
+            "sort_order": 3
+          },
+          {
+            "authority": "compatibility",
+            "context_id": "pl4-4",
+            "explanation": "Preserve canonical Operation progress, result, and cancellation state semantics.",
+            "path": "src/stateforge_protocol/sfp/operation_lifecycle",
+            "repository_alias": "protocol",
+            "required": true,
+            "role": "must_verify",
+            "selector_kind": "directory",
+            "selector_value": null,
+            "sort_order": 4
+          },
+          {
+            "authority": "compatibility",
+            "context_id": "pl4-5",
+            "explanation": "Preserve current Agent admission coordination behavior.",
+            "path": "src/stateforge_agent/_sfp/_services/operation_admission",
+            "repository_alias": "agent",
+            "required": true,
+            "role": "must_understand",
+            "selector_kind": "directory",
+            "selector_value": null,
+            "sort_order": 5
+          },
+          {
+            "authority": "compatibility",
+            "context_id": "pl4-6",
+            "explanation": "Preserve current Agent operation-state synchronization behavior.",
+            "path": "src/stateforge_agent/_sfp/_services/operation_lifecycle",
+            "repository_alias": "agent",
+            "required": true,
+            "role": "must_understand",
+            "selector_kind": "directory",
+            "selector_value": null,
+            "sort_order": 6
+          }
+        ],
+        "depends_on": [
+          "A18",
+          "A20",
+          "E4",
+          "E6",
+          "P4",
+          "P5",
+          "PL2",
+          "PL3"
+        ],
+        "release": "MVP",
+        "repository_alias": "engine",
+        "required_result": "## Description\n\nImplement Policer’s dependency-driven scheduler for Policy executions represented as DAGs. The complete user-supplied requirements are preserved in the Engine Context file docs/policer/STATEFORGE_POLICER_IMPLEMENTATION_MILESTONES.md under “Milestone 4 — Policer: Dependency-Driven Execution Scheduling and Synchronization”; that source is normative.\n\n## Outcome\n\nPolicer advances executions through sequential and concurrent paths according to selected control dependencies, synchronization, and typed data readiness, without duplicate dispatch or waits on unselected work.\n\n## Ownership and boundaries\n\nPolicer owns graph traversal, eligibility, control/data dependencies, branch participation, synchronization, concurrency, and dispatch coordination. SF-AOP owns invocation delivery, admission reconciliation, Operation-State synchronization, and communication recovery. Providers own execution and Provider-internal scheduling.\n\n## Required behavior\n\n- Dispatch only nodes reachable from the execution entry point whose selected control paths, synchronization requirements, required inputs, and cancellation state permit execution.\n- Enforce sequential dependencies; schedule independent eligible siblings concurrently when resources allow. Do not require a Parallel node for ordinary concurrency.\n- Resolve unselected branches as skipped, not pending. Support All (default), Any, and configured Quorum success synchronization; distinguish pending, satisfied, and impossible conditions. Synchronization alone neither cancels outstanding work nor overrides required data dependencies.\n- Resolve typed inputs and concrete targets before committing invocation intent. Concurrent scheduler activity must not duplicate one logical node attempt; retries and iterations follow their explicit semantics.\n- Persist committed branch selections, synchronization decisions, and invocation creation decisions so recovery cannot silently select another path. Resource limits may delay eligible work but cannot change graph semantics.\n\n## Compatibility requirements\n\nPreserve DAG and structured-scope semantics, immutable outputs, SF-AOP invocation identity, and the distinction between Any/Quorum and cancellation. Agent disconnection is not Operation failure.\n\n## Acceptance criteria\n\nRust tests cover sequential ordering, concurrent siblings, conditional selection/skips/convergence, All/Any/Quorum success and impossibility, unresolved data, resource delays, no duplicate concurrent attempts, and restart restoring committed decisions.\n\n## Out of scope\n\nProvider scheduling, cluster capacity management, distributed workers, custom schedulers, unapproved multi-Engine coordination, and visual authoring.",
+        "sort_order": 110,
+        "step_id": "PL4",
+        "title": "[TASK][MVP] Implement Policer: Dependency-Driven Execution Scheduling and Synchronization in StateForge Engine",
+        "verification_requirements": [
+          {
+            "explanation": "Prove scheduling is dependency-driven and does not dispatch unreachable work.",
+            "kind": "test",
+            "repository_alias": "engine",
+            "required": true,
+            "sort_order": 0,
+            "target": "Tests cover sequential ordering, concurrent independent nodes, selected and skipped branches, convergence, and resource-limit delays without semantic changes.",
+            "verification_id": "pl4-control-flow"
+          },
+          {
+            "explanation": "Prove synchronization and data readiness remain distinct.",
+            "kind": "test",
+            "repository_alias": "engine",
+            "required": true,
+            "sort_order": 1,
+            "target": "Tests cover All, Any, and Quorum with success, failure, pending, unselected, and impossible participation states; data dependencies still gate dispatch.",
+            "verification_id": "pl4-synchronization"
+          },
+          {
+            "explanation": "Prove committed scheduler decisions are durable.",
+            "kind": "test",
+            "repository_alias": "engine",
+            "required": true,
+            "sort_order": 2,
+            "target": "Tests cover concurrent dispatch coordination and Engine restart after committed branch/synchronization decisions without duplicate invocations or reselection.",
+            "verification_id": "pl4-commit-recovery"
+          }
+        ]
+      },
+      {
+        "branch_name": "mvp/policer-native-logic-iteration",
+        "context_resources": [
+          {
+            "authority": "canonical",
+            "context_id": "pl5-full-source",
+            "explanation": "Complete user-supplied Policer milestone text retained verbatim; use the corresponding numbered milestone as the full acceptance and boundary specification.",
+            "path": "docs/policer/STATEFORGE_POLICER_IMPLEMENTATION_MILESTONES.md",
+            "repository_alias": "engine",
+            "required": true,
+            "role": "must_understand",
+            "selector_kind": "file",
+            "selector_value": null,
+            "sort_order": 0
+          },
+          {
+            "authority": "canonical",
+            "context_id": "pl5-1",
+            "explanation": "Apply the DPT implementation workflow and preserve prerequisite and cross-repository ownership boundaries.",
+            "path": ".agents/skills/stateforge-dpt-milestone",
+            "repository_alias": "agent",
+            "required": true,
+            "role": "must_understand",
+            "selector_kind": "directory",
+            "selector_value": null,
+            "sort_order": 1
+          },
+          {
+            "authority": "canonical",
+            "context_id": "pl5-2",
+            "explanation": "Keep Engine Policy execution separate from SFP contract ownership, Agent behavior, Provider execution, and Control Plane product abstractions.",
+            "path": "docs/v0.1.0/reference/responsibility-boundaries.md",
+            "repository_alias": "protocol",
+            "required": true,
+            "role": "must_understand",
+            "selector_kind": "file",
+            "selector_value": null,
+            "sort_order": 2
+          }
+        ],
+        "depends_on": [
+          "PL2",
+          "PL4"
+        ],
+        "release": "MVP",
+        "repository_alias": "engine",
+        "required_result": "## Description\n\nImplement the native Policer Logic model and structured iteration in Rust. The complete user-supplied requirements are preserved in docs/policer/STATEFORGE_POLICER_IMPLEMENTATION_MILESTONES.md under “Milestone 5 — Policer: Native Logic Components and Structured Iteration”; that Engine Context source is normative.\n\n## Outcome\n\nPolicer executes typed native Logic and structured subgraphs without arbitrary graph cycles, unrestricted executable extensions, or a second Provider-like plugin system.\n\n## Ownership and boundaries\n\nPolicer owns its Logic catalogue, typed inputs/outputs, internal execution, iteration scopes, and committed Logic decisions. Providers remain the extension mechanism for custom executable behavior. The embedding application owns presentation and authoring UI.\n\n## Required behavior\n\n- Define each Logic component’s configuration, input/output types, execution, control-flow effects, cancellation, and recovery behavior. The initial catalogue supports typed conditional execution and structured iteration. Treat other catalogue categories as design candidates, not approved requirements.\n- Evaluate explicit typed conditions and resolve unselected paths as skipped.\n- Repeat an explicitly scoped subgraph over a collection without graph cycles. Give every iteration distinct identity, data, node state, and Operation invocations; define progression, scope closure, supported sequential/concurrent behavior, output export, limits, termination, and failure propagation.\n- Cancellation prevents new iterations/attempts and stops internal progression while outstanding Provider Operations follow PL7 semantics. Committed iteration outputs remain immutable.\n- Restore committed Logic decisions and existing iteration scopes after restart; recover temporal deadlines only for temporal Logic in the approved catalogue.\n- Do not load third-party executable Logic plugins. Custom functionality uses Provider Operations.\n\n## Compatibility requirements\n\nUse the typed Execution Context and scheduler; preserve DAG semantics and scope isolation. Logic must not bypass SF-AOP for Provider work. Committed outputs and decisions remain stable through recovery.\n\n## Acceptance criteria\n\nRust tests/documentation cover the initial catalogue and types, invalid configuration/bindings, conditional path selection/skips, multi-item iteration and identity isolation, cancellation, recovery without duplicate scopes, rejection of arbitrary cycles, and the Provider boundary for custom code.\n\n## Out of scope\n\nArbitrary user code in Policer, third-party Logic plugins, a complete future catalogue, Provider SDKs, visual editors, and a general-purpose language runtime.",
+        "sort_order": 111,
+        "step_id": "PL5",
+        "title": "[TASK][MVP] Implement Policer: Native Logic Components and Structured Iteration in StateForge Engine",
+        "verification_requirements": [
+          {
+            "explanation": "Prove Logic stays a bounded Engine-managed execution primitive.",
+            "kind": "test",
+            "repository_alias": "engine",
+            "required": true,
+            "sort_order": 0,
+            "target": "Document and test the initial native Logic catalogue, typed interfaces, configuration validation, and rejection of unsupported arbitrary executable extensions.",
+            "verification_id": "pl5-catalogue-and-types"
+          },
+          {
+            "explanation": "Prove structured iteration does not require arbitrary graph cycles.",
+            "kind": "test",
+            "repository_alias": "engine",
+            "required": true,
+            "sort_order": 1,
+            "target": "Tests cover typed conditional path selection, skipped paths, three-item structured iteration, distinct scopes, isolated outputs, and prohibited arbitrary graph cycles.",
+            "verification_id": "pl5-conditional-iteration"
+          },
+          {
+            "explanation": "Prove Logic decisions integrate with scheduling, cancellation, and recovery.",
+            "kind": "test",
+            "repository_alias": "engine",
+            "required": true,
+            "sort_order": 2,
+            "target": "Tests cancel active iteration and restart during iteration, verifying no new scopes begin and committed scopes/outputs are restored without duplicate work.",
+            "verification_id": "pl5-cancel-recovery"
+          }
+        ]
+      },
+      {
+        "branch_name": "mvp/policer-failure-retries-failover",
+        "context_resources": [
+          {
+            "authority": "canonical",
+            "context_id": "pl6-full-source",
+            "explanation": "Complete user-supplied Policer milestone text retained verbatim; use the corresponding numbered milestone as the full acceptance and boundary specification.",
+            "path": "docs/policer/STATEFORGE_POLICER_IMPLEMENTATION_MILESTONES.md",
+            "repository_alias": "engine",
+            "required": true,
+            "role": "must_understand",
+            "selector_kind": "file",
+            "selector_value": null,
+            "sort_order": 0
+          },
+          {
+            "authority": "canonical",
+            "context_id": "pl6-1",
+            "explanation": "Apply the DPT implementation workflow and preserve prerequisite and cross-repository ownership boundaries.",
+            "path": ".agents/skills/stateforge-dpt-milestone",
+            "repository_alias": "agent",
+            "required": true,
+            "role": "must_understand",
+            "selector_kind": "directory",
+            "selector_value": null,
+            "sort_order": 1
+          },
+          {
+            "authority": "canonical",
+            "context_id": "pl6-2",
+            "explanation": "Keep Engine Policy execution separate from SFP contract ownership, Agent behavior, Provider execution, and Control Plane product abstractions.",
+            "path": "docs/v0.1.0/reference/responsibility-boundaries.md",
+            "repository_alias": "protocol",
+            "required": true,
+            "role": "must_understand",
+            "selector_kind": "file",
+            "selector_value": null,
+            "sort_order": 2
+          },
+          {
+            "authority": "compatibility",
+            "context_id": "pl6-3",
+            "explanation": "Preserve admission uncertainty and operation identity semantics.",
+            "path": "docs/v0.1.0/procedures/operation-admission.md",
+            "repository_alias": "protocol",
+            "required": true,
+            "role": "must_understand",
+            "selector_kind": "file",
+            "selector_value": null,
+            "sort_order": 3
+          },
+          {
+            "authority": "compatibility",
+            "context_id": "pl6-4",
+            "explanation": "Preserve authoritative outcomes, cancellation dispositions, and terminal result semantics.",
+            "path": "docs/v0.1.0/procedures/progress-results-cancellation.md",
+            "repository_alias": "protocol",
+            "required": true,
+            "role": "must_understand",
+            "selector_kind": "file",
+            "selector_value": null,
+            "sort_order": 4
+          },
+          {
+            "authority": "compatibility",
+            "context_id": "pl6-5",
+            "explanation": "Reconcile uncertain invocations rather than creating new execution intent.",
+            "path": "docs/v0.1.0/procedures/disconnection-recovery.md",
+            "repository_alias": "protocol",
+            "required": true,
+            "role": "must_understand",
+            "selector_kind": "file",
+            "selector_value": null,
+            "sort_order": 5
+          },
+          {
+            "authority": "compatibility",
+            "context_id": "pl6-6",
+            "explanation": "Preserve current Agent admission and reconciliation behavior.",
+            "path": "src/stateforge_agent/_sfp/_services/operation_admission",
+            "repository_alias": "agent",
+            "required": true,
+            "role": "must_verify",
+            "selector_kind": "directory",
+            "selector_value": null,
+            "sort_order": 6
+          },
+          {
+            "authority": "compatibility",
+            "context_id": "pl6-7",
+            "explanation": "Preserve authoritative Agent operation outcomes and cancellation state.",
+            "path": "src/stateforge_agent/_sfp/_services/operation_lifecycle",
+            "repository_alias": "agent",
+            "required": true,
+            "role": "must_verify",
+            "selector_kind": "directory",
+            "selector_value": null,
+            "sort_order": 7
+          }
+        ],
+        "depends_on": [
+          "A18",
+          "A19",
+          "A20",
+          "E4",
+          "E5",
+          "E6",
+          "P4",
+          "P5",
+          "P8",
+          "PL4",
+          "PL5"
+        ],
+        "release": "MVP",
+        "repository_alias": "engine",
+        "required_result": "## Description\n\nImplement Policy-defined failure paths, execution retries, explicit failover, and compensation in Policer. Full requirements are preserved in docs/policer/STATEFORGE_POLICER_IMPLEMENTATION_MILESTONES.md under “Milestone 6 — Policer: Policy-Defined Failure Handling, Retries and Failover”; that Engine Context source is normative.\n\n## Outcome\n\nPolicies handle definitive outcomes without fabricating failures, duplicating work, silently changing Provider targets, or confusing protocol recovery with new execution intent.\n\n## Ownership and boundaries\n\nPolicer owns outcome-dependent edges, retry policy/attempt state, explicit failover and compensation, and Policy-level interpretation. SF-AOP owns admission coordination, retransmission/reconciliation, Operation-State synchronization, and existing-invocation recovery. Providers report actual outcomes and effects.\n\n## Required behavior\n\n- Support success/failure/outcome-dependent edges without requiring a Decision node for ordinary outcomes. Distinguish success, definitive failure/rejection, uncertain admission/execution, unresolved state, expired deadline, and unresolved cancellation.\n- Protocol retry/reconciliation preserves the original invocation ID, target, immutable request, and execution association; it is not an execution retry.\n- A Policy-authorized execution retry is a new invocation with finite attempt limits, explicit eligibility, delay/backoff, and retained outcomes. Uncertainty alone never authorizes a retry.\n- Failover and compensation are explicit Policy paths and create distinct invocations. Never silently substitute a Provider, assume reversibility, or generate rollback. Preserve original failed outcomes even when a later path succeeds.\n- Deadline expiration does not prove remote work stopped. Persist committed retry decisions, counts, prior attempts, deadlines, and cancellation effects; recovery must not reset limits or start a retry that cancellation suppressed.\n\n## Compatibility requirements\n\nPreserve canonical SFP/SF-AOP admission, lifecycle, and recovery semantics. Agent disconnection and deadline expiry do not fabricate Operation failure/termination. Target changes require new execution intent.\n\n## Acceptance criteria\n\nTests cover outcome edges, retry eligibility and maximum attempts, unique retry IDs, uncertain admission reconciliation, Agent loss, explicit failover/compensation, immutable original target/outcome, pending retry recovery, and cancellation suppressing retries.\n\n## Out of scope\n\nUniversal retries, implicit Provider substitution, automatic rollback, Provider-specific recovery, forced termination beyond canonical SFP, product incident management, and wire-contract changes.",
+        "sort_order": 112,
+        "step_id": "PL6",
+        "title": "[TASK][MVP] Implement Policer: Policy-Defined Failure Handling, Retries and Failover in StateForge Engine",
+        "verification_requirements": [
+          {
+            "explanation": "Prove execution recovery is separate from protocol reconciliation.",
+            "kind": "test",
+            "repository_alias": "engine",
+            "required": true,
+            "sort_order": 0,
+            "target": "Tests cover outcome-dependent edges, explicit retry eligibility, finite attempts, distinct IDs for genuine retries, and no new attempt for uncertain admission or execution state.",
+            "verification_id": "pl6-outcomes-and-retries"
+          },
+          {
+            "explanation": "Prove additional external intent exists only when configured by the Policy.",
+            "kind": "test",
+            "repository_alias": "engine",
+            "required": true,
+            "sort_order": 1,
+            "target": "Tests cover explicit failover and compensation as new invocations, unchanged original target/outcome, and no implicit Provider substitution or rollback.",
+            "verification_id": "pl6-failover-compensation"
+          },
+          {
+            "explanation": "Prove restart cannot reset retry state or introduce another attempt.",
+            "kind": "test",
+            "repository_alias": "engine",
+            "required": true,
+            "sort_order": 2,
+            "target": "Tests restart with pending delay, retry count, deadline, or cancellation and verify limits and committed decisions are preserved.",
+            "verification_id": "pl6-durable-retry-state"
+          }
+        ]
+      },
+      {
+        "branch_name": "mvp/policer-execution-lifecycle-cancellation",
+        "context_resources": [
+          {
+            "authority": "canonical",
+            "context_id": "pl7-full-source",
+            "explanation": "Complete user-supplied Policer milestone text retained verbatim; use the corresponding numbered milestone as the full acceptance and boundary specification.",
+            "path": "docs/policer/STATEFORGE_POLICER_IMPLEMENTATION_MILESTONES.md",
+            "repository_alias": "engine",
+            "required": true,
+            "role": "must_understand",
+            "selector_kind": "file",
+            "selector_value": null,
+            "sort_order": 0
+          },
+          {
+            "authority": "canonical",
+            "context_id": "pl7-1",
+            "explanation": "Apply the DPT implementation workflow and preserve prerequisite and cross-repository ownership boundaries.",
+            "path": ".agents/skills/stateforge-dpt-milestone",
+            "repository_alias": "agent",
+            "required": true,
+            "role": "must_understand",
+            "selector_kind": "directory",
+            "selector_value": null,
+            "sort_order": 1
+          },
+          {
+            "authority": "canonical",
+            "context_id": "pl7-2",
+            "explanation": "Keep Engine Policy execution separate from SFP contract ownership, Agent behavior, Provider execution, and Control Plane product abstractions.",
+            "path": "docs/v0.1.0/reference/responsibility-boundaries.md",
+            "repository_alias": "protocol",
+            "required": true,
+            "role": "must_understand",
+            "selector_kind": "file",
+            "selector_value": null,
+            "sort_order": 2
+          },
+          {
+            "authority": "compatibility",
+            "context_id": "pl7-3",
+            "explanation": "Use canonical SFP Operation outcomes and distinguish cancellation disposition from terminal state.",
+            "path": "docs/v0.1.0/procedures/progress-results-cancellation.md",
+            "repository_alias": "protocol",
+            "required": true,
+            "role": "must_understand",
+            "selector_kind": "file",
+            "selector_value": null,
+            "sort_order": 3
+          },
+          {
+            "authority": "compatibility",
+            "context_id": "pl7-4",
+            "explanation": "Preserve unresolved remote responsibility across disconnect and recovery.",
+            "path": "docs/v0.1.0/procedures/disconnection-recovery.md",
+            "repository_alias": "protocol",
+            "required": true,
+            "role": "must_understand",
+            "selector_kind": "file",
+            "selector_value": null,
+            "sort_order": 4
+          },
+          {
+            "authority": "compatibility",
+            "context_id": "pl7-5",
+            "explanation": "Preserve current Agent operation outcome and cancellation behavior.",
+            "path": "src/stateforge_agent/_sfp/_services/operation_lifecycle",
+            "repository_alias": "agent",
+            "required": true,
+            "role": "must_verify",
+            "selector_kind": "directory",
+            "selector_value": null,
+            "sort_order": 5
+          }
+        ],
+        "depends_on": [
+          "A18",
+          "A19",
+          "A20",
+          "E4",
+          "E5",
+          "E6",
+          "P4",
+          "P5",
+          "P8",
+          "PL3",
+          "PL4",
+          "PL5",
+          "PL6"
+        ],
+        "release": "MVP",
+        "repository_alias": "engine",
+        "required_result": "## Description\n\nImplement Policer execution lifecycle, completion, whole-execution cancellation, and observability. Full requirements are preserved in docs/policer/STATEFORGE_POLICER_IMPLEMENTATION_MILESTONES.md under “Milestone 7 — Policer: Execution Lifecycle, Completion, Cancellation and Observability”; that Engine Context source is normative.\n\n## Outcome\n\nEmbedding applications can observe and cancel an execution consistently. Policer retains responsibility for all initiated work, prevents premature completion, and preserves authoritative Operation outcomes. Detached work is unsupported.\n\n## Ownership and boundaries\n\nPolicer owns execution and node states, overall outcomes, outstanding-branch behavior, cancellation intent, execution history, and interpretation of Operation outcomes. SF-AOP delivers and reconciles Operation cancellation/state. Providers own actual outcomes and cancellation support. The embedding application owns presentation and authorization.\n\n## Required behavior\n\n- Define an explicit lifecycle with accepted, progressing/waiting, failure-responsibility, cancelling, and terminal states. Public identifiers and detailed transitions are implementation design; terminal Policy outcomes are immutable.\n- Determine overall outcomes from declared Policy behavior, not counts or capability names. Preserve recovered versus unhandled failures.\n- Support Continue as the default for outstanding branches. Explicit Cancel stops new work in affected branches and requests cancellation of dispatched Operations; both modes retain responsibility until required outcomes resolve. Any/Quorum does not itself cancel.\n- Durably accept whole-execution cancellation; stop dispatch, retries, iterations, and normal Logic progression; reconcile uncertain admission; observe outstanding work. Cancellation does not roll back completed effects.\n- Do not report terminal completion while an Operation is unresolved. An accepted cancellation request, unsupported disposition, disconnect, or lost transport is not an authoritative terminal outcome.\n- Expose Engine-facing history/state including Policy/version, entry point, lifecycle and node states, invocation/retry outcomes, branch/synchronization decisions, iteration scopes, committed outputs, cancellation, timing, and transitions.\n\n## Compatibility requirements\n\nPreserve SFP/SF-AOP lifecycle and cancellation semantics, Continue default, no detachment, no implicit rollback, and execution independence from the Control Plane.\n\n## Acceptance criteria\n\nTests cover success, unhandled/recovered failures, Continue/Cancel behavior, unresolved and unsupported cancellation, no detached work, cancellation across retries/iterations/restart, nonterminal responsibility on disconnect, observable history, and immutable terminal outcomes/version references.\n\n## Out of scope\n\nDetached execution, administrative abandonment, automatic rollback, Provider cancellation implementation, forced termination, Control Plane visualization/permissions, and final SDK signatures.",
+        "sort_order": 113,
+        "step_id": "PL7",
+        "title": "[TASK][MVP] Implement Policer: Execution Lifecycle, Completion, Cancellation and Observability in StateForge Engine",
+        "verification_requirements": [
+          {
+            "explanation": "Prove Policy outcomes follow declared behavior rather than success/failure counts.",
+            "kind": "test",
+            "repository_alias": "engine",
+            "required": true,
+            "sort_order": 0,
+            "target": "Tests cover success, unhandled failure, explicitly recovered failure, immutable terminal outcomes, and no terminal completion while Operation responsibilities remain unresolved.",
+            "verification_id": "pl7-lifecycle-outcomes"
+          },
+          {
+            "explanation": "Prove cancellation never fabricates a remote terminal outcome or detaches work.",
+            "kind": "test",
+            "repository_alias": "engine",
+            "required": true,
+            "sort_order": 1,
+            "target": "Tests cover Continue and Cancel behavior, outstanding Operations, unsupported or nonterminal cancellation dispositions, and suppression of later work/retries/iterations.",
+            "verification_id": "pl7-branch-cancellation"
+          },
+          {
+            "explanation": "Prove embedding applications can observe lifecycle without reconstructing Policer decisions.",
+            "kind": "test",
+            "repository_alias": "engine",
+            "required": true,
+            "sort_order": 2,
+            "target": "Tests retrieve execution history with version, entry point, node/attempt state, outputs, branch decisions, iteration identity, and cancellation progress; restart preserves it.",
+            "verification_id": "pl7-observability-recovery"
+          }
+        ]
+      },
+      {
+        "branch_name": "mvp/policer-durable-execution-recovery",
+        "context_resources": [
+          {
+            "authority": "canonical",
+            "context_id": "pl8-full-source",
+            "explanation": "Complete user-supplied Policer milestone text retained verbatim; use the corresponding numbered milestone as the full acceptance and boundary specification.",
+            "path": "docs/policer/STATEFORGE_POLICER_IMPLEMENTATION_MILESTONES.md",
+            "repository_alias": "engine",
+            "required": true,
+            "role": "must_understand",
+            "selector_kind": "file",
+            "selector_value": null,
+            "sort_order": 0
+          },
+          {
+            "authority": "canonical",
+            "context_id": "pl8-1",
+            "explanation": "Apply the DPT implementation workflow and preserve prerequisite and cross-repository ownership boundaries.",
+            "path": ".agents/skills/stateforge-dpt-milestone",
+            "repository_alias": "agent",
+            "required": true,
+            "role": "must_understand",
+            "selector_kind": "directory",
+            "selector_value": null,
+            "sort_order": 1
+          },
+          {
+            "authority": "canonical",
+            "context_id": "pl8-2",
+            "explanation": "Keep Engine Policy execution separate from SFP contract ownership, Agent behavior, Provider execution, and Control Plane product abstractions.",
+            "path": "docs/v0.1.0/reference/responsibility-boundaries.md",
+            "repository_alias": "protocol",
+            "required": true,
+            "role": "must_understand",
+            "selector_kind": "file",
+            "selector_value": null,
+            "sort_order": 2
+          },
+          {
+            "authority": "compatibility",
+            "context_id": "pl8-3",
+            "explanation": "Preserve canonical SFP reconnect, state reconciliation, and identity guarantees.",
+            "path": "docs/v0.1.0/procedures/disconnection-recovery.md",
+            "repository_alias": "protocol",
+            "required": true,
+            "role": "must_understand",
+            "selector_kind": "file",
+            "selector_value": null,
+            "sort_order": 3
+          },
+          {
+            "authority": "compatibility",
+            "context_id": "pl8-4",
+            "explanation": "Use canonical recovery helpers and semantics instead of a copied validator.",
+            "path": "src/stateforge_protocol/sfp/recovery.py",
+            "repository_alias": "protocol",
+            "required": true,
+            "role": "must_verify",
+            "selector_kind": "file",
+            "selector_value": null,
+            "sort_order": 4
+          },
+          {
+            "authority": "compatibility",
+            "context_id": "pl8-5",
+            "explanation": "Understand the Agent's durable journal and recovery state for interoperability.",
+            "path": "src/stateforge_agent/_journal/sqlite",
+            "repository_alias": "agent",
+            "required": true,
+            "role": "must_understand",
+            "selector_kind": "directory",
+            "selector_value": null,
+            "sort_order": 5
+          },
+          {
+            "authority": "compatibility",
+            "context_id": "pl8-6",
+            "explanation": "Exercise recovery against the actual installed Agent runtime.",
+            "path": ".github/actions/rpm/test-installed/recovery",
+            "repository_alias": "agent",
+            "required": true,
+            "role": "must_verify",
+            "selector_kind": "directory",
+            "selector_value": null,
+            "sort_order": 6
+          }
+        ],
+        "depends_on": [
+          "A15",
+          "A16",
+          "A17",
+          "A18",
+          "A19",
+          "A20",
+          "A21",
+          "A22",
+          "A23",
+          "E1",
+          "E2",
+          "E3",
+          "E4",
+          "E5",
+          "E6",
+          "E7",
+          "E8",
+          "E9",
+          "P1",
+          "P3",
+          "P4",
+          "P5",
+          "P8",
+          "PL1",
+          "PL2",
+          "PL3",
+          "PL4",
+          "PL5",
+          "PL6",
+          "PL7"
+        ],
+        "release": "MVP",
+        "repository_alias": "engine",
+        "required_result": "## Description\n\nImplement automatic Policer recovery and crash consistency with Engine-side SF-AOP. Full requirements are preserved in docs/policer/STATEFORGE_POLICER_IMPLEMENTATION_MILESTONES.md under “Milestone 8 — Policer: Durable Execution Recovery and Crash Consistency”; that Engine Context source is normative.\n\n## Outcome\n\nOn restart, Engine restores and resumes nonterminal executions without replaying committed work or creating duplicate external effects. Policy versions, decisions, outputs, invocation identities, retry/iteration state, and cancellation intent remain intact.\n\n## Ownership and boundaries\n\nPolicer owns execution restoration, graph decisions, scheduling eligibility, retries, iterations, and cancellation recovery. Engine persistence owns storage and durability mechanisms. SF-AOP owns Agent/session recovery, invocation reconciliation, Operation-State sync, cancellation delivery, and durable Trigger receipt. Agent owns SFP-side recovery. Policer must not bypass Agent to inspect Providers.\n\nThe Database Integration specification and DPT milestone are not yet available. PL8 must remain blocked until the specification is approved and its actual milestone ID is added as a prerequisite. This step does not select database technology, schema, or migration design.\n\n## Required behavior\n\n- Persist enough state to restore execution/version/entry point, Trigger association and initial data, outputs and node states, invocation IDs/targets/requests, branch/sync decisions, iteration scopes, retries/deadlines, cancellation, outstanding responsibility, and terminal history.\n- Commit invocation intent and execution ownership durably before external dispatch. Coordinate Policer/SF-AOP state so crashes cannot lose ownership or authorize a second invocation.\n- Recover pre-dispatch and uncertain-dispatch intents using the same invocation identity/request/target; reconcile through SF-AOP. Never treat missing admission evidence as permission for a new attempt.\n- Restore committed dynamic selection, branches, joins, retries, iterations, outputs, and cancellation before scheduling. Process accepted Trigger publications without loss or duplicate committed initiation.\n- Automatically resume nonterminal executions at Engine initialization; an unavailable Agent must not prevent unrelated eligible work. Preserve terminal records unchanged.\n\n## Compatibility requirements\n\nHonor SFP/SF-AOP identity, admission, cancellation, inventory, Trigger, and Operation-State guarantees. Preserve original Policy version and remote outcomes. Do not require Control Plane recovery.\n\n## Acceptance criteria\n\nFault-injection and end-to-end tests cover crashes before/after intent, dispatch, admission, output, Trigger processing, synchronization, retry, iteration, and cancellation commits; restore work with real Engine/Agent implementations and an actual Provider; prove no duplicate external execution, no lost accepted Trigger, unrelated work progresses, and terminal history is unchanged.\n\n## Out of scope\n\nDatabase technology/schema/migrations, provisioning, multi-Engine coordination unless separately approved, Agent recovery implementation, infrastructure backup/DR, and Control Plane recovery interfaces.",
+        "sort_order": 114,
+        "step_id": "PL8",
+        "title": "[TASK][MVP] Implement Policer: Durable Execution Recovery and Crash Consistency in StateForge Engine",
+        "verification_requirements": [
+          {
+            "explanation": "Prove the scheduler restores committed state and does not repeat external work.",
+            "kind": "test",
+            "repository_alias": "engine",
+            "required": true,
+            "sort_order": 0,
+            "target": "Fault injection covers before and after invocation intent, dispatch, admission, outputs, branch/sync decisions, Trigger processing, retry deadlines, iteration progression, and cancellation intent.",
+            "verification_id": "pl8-crash-consistency"
+          },
+          {
+            "explanation": "Prove recovery reconciles canonical SF-AOP state and preserves Agent interoperability.",
+            "kind": "test",
+            "repository_alias": "engine",
+            "required": true,
+            "sort_order": 1,
+            "target": "End-to-end tests use the actual Engine and Agent implementations over SF-AOP and an actual Provider or appropriate real Provider implementation.",
+            "verification_id": "pl8-agent-interoperability"
+          },
+          {
+            "explanation": "Prove automatic recovery restores nonterminal executions without blocking unrelated work.",
+            "kind": "test",
+            "repository_alias": "engine",
+            "required": true,
+            "sort_order": 2,
+            "target": "Tests restore execution identity/version, context, outputs, targets, requests, invocation identities, retries, iterations, cancellation, accepted Trigger associations, and terminal history; unrelated eligible work progresses when an Agent is unavailable.",
+            "verification_id": "pl8-state-restoration"
+          },
+          {
+            "explanation": "Record the future Database Integration gate without inventing its ID or design.",
+            "kind": "human",
+            "repository_alias": "engine",
+            "required": true,
+            "sort_order": 3,
+            "target": "Before PL8 begins, review the approved Engine Database Integration specification and add the corresponding DPT milestone ID as a blocking dependency; this is intentionally unresolved in the current plan.",
+            "verification_id": "pl8-database-prerequisite"
+          }
+        ]
       }
     ]
   }
@@ -10916,7 +12594,7 @@ STATEFORGE_DPT_MANIFEST -->
 
 **Project:** StateForge  
 **Release:** MVP  
-**Revision:** 44
+**Revision:** 45
 
 ## Repositories
 
@@ -10930,6 +12608,7 @@ STATEFORGE_DPT_MANIFEST -->
 | `docs` | [stateforge-org/stateforge-docs](https://github.com/stateforge-org/stateforge-docs) | Cross-cutting documentation infrastructure |
 | `provider-views` | [stateforge-org/stateforge-provider-views](https://github.com/stateforge-org/stateforge-provider-views) | Tooling for generating and releasing language-specific Provider Views libraries from the StateForge Control Plane’s canonical component catalog. |
 | `provider-runtime` | [stateforge-org/stateforge-provider-runtime](https://github.com/stateforge-org/stateforge-provider-runtime) | A Rust runtime that implements the Provider side of SFP, enabling language-specific Provider SDKs to expose Operations and Triggers through a shared protocol implementation. |
+| `engine` | [stateforge-org/stateforge-engine](https://github.com/stateforge-org/stateforge-engine) | The core StateForge orchestration engine, written in Rust, providing SF-AOP communication, policy execution, and persistence, with native language bindings for embeddable Engine SDKs. |
 
 ## Cross-repository implementation graph
 
@@ -11005,7 +12684,7 @@ _No cross-repository relationships are registered yet._
 | `C8` | `control-plane` | **[TASK][MVP] Implement Schema-Based Candidate Matching and Field-Mapping Suggestions**<br>## Outcome and ownership  Implement Schema-Based Candidate Matching and Field-Mapping Suggestions in stateforge-control-plane.  ## Shared model and boundaries  Profiles define versioned vendor-independent schemas and intended behavior; Providers expose concrete Operations/Triggers, not Profile claims. Contracts are reusable Policy-shaped graphs with virtual Profile nodes, dependencies and standardized data connections. Policies can be built directly from concrete nodes without Profiles/Contracts, or instantiated from Contracts. Implementation selections, confirmed field mappings and supplied values belong to each Policy. Structural matching is not behavioral proof; users review intent when selecting implementations.  CP owns models, persistence, internal interfaces, and React/TypeScript/Vite UI. No SF-AOP dependency, transport design, remote dispatch, SFP/Agent/Provider edits, or fake Agent is authorized. Use explicit accepted-declaration snapshots internally; fixture tests prove CP behavior only. Establish missing minimal CP foundations, reuse existing mechanisms and record decisions. Profile matching is separate from the Provider Views catalog.  ## Required behavior  - Match Profile schemas to accepted concrete declaration snapshots without Provider claims. Operation Profiles match Operations; Trigger Profiles match event payloads. Schema inputs/outputs are directional: the implementation must accept Profile-supplied inputs and guarantee required standardized outputs after mapping. - Rank candidates: best is complete same-name/path compatible fields; also show different-name compatible candidates, ambiguous multiple mappings, and partial matches. Keep useful partial candidates visible with unresolved requirements. Do not label partial matches fully fulfilled. A same-name incompatible field must not prevent consideration of a differently named compatible field. - Preserve structural subtyping: extra result fields are allowed; extra optional inputs are allowed; additional mandatory inputs need explicit supplied values or proven actual default materialization. A JSON Schema default annotation alone is not a supplied value. Do not require schema equality. - Analyze nested properties, requiredness, compatible types including integer/number and nullability, enums, arrays/item schemas, bounds and additional-property rules. Publish the supported reasoning subset. Unsupported or excessively complex cases produce cannot-establish results, not success or invented proof of incompatibility. No external schema retrieval, unbounded recursion or combinatorial search. - Return deterministic, structured match reports with field paths, suggestions, ambiguity, missing values and reasons. Same-name safe mappings may be automatic; ambiguous suggestions require user confirmation. Type equality never proves identical meaning or behavior. - Keep matching read-only and reusable by C9/C10; no arbitrary executable transformations, primitive coercion, automatic composition of unrelated implementations, or live availability/authorization assertions.  ## Verification and delivery  Automate model/application and browser acceptance tests, persistence, quality/build and docs checks. Reuse existing CP CI and retain reproducible evidence. Fixture-based tests are not live interoperability. Human-reviewed merged PRs, not local code, establish delivery. | `C5`, `C6` | `BLOCKED` | — |
 | `C9` | `control-plane` | **[TASK][MVP] Create Concrete Policies from Contracts with Implementation Selection and Mappings**<br>## Outcome and ownership  Create Concrete Policies from Contracts with Implementation Selection and Mappings in stateforge-control-plane.  ## Shared model and boundaries  Profiles define versioned vendor-independent schemas and intended behavior; Providers expose concrete Operations/Triggers, not Profile claims. Contracts are reusable Policy-shaped graphs with virtual Profile nodes, dependencies and standardized data connections. Policies can be built directly from concrete nodes without Profiles/Contracts, or instantiated from Contracts. Implementation selections, confirmed field mappings and supplied values belong to each Policy. Structural matching is not behavioral proof; users review intent when selecting implementations.  CP owns models, persistence, internal interfaces, and React/TypeScript/Vite UI. No SF-AOP dependency, transport design, remote dispatch, SFP/Agent/Provider edits, or fake Agent is authorized. Use explicit accepted-declaration snapshots internally; fixture tests prove CP behavior only. Establish missing minimal CP foundations, reuse existing mechanisms and record decisions. Profile matching is separate from the Provider Views catalog.  ## Required behavior  - Add a Contract-to-Policy creation flow: choose a published Contract revision, inspect its virtual Profile graph, select a concrete Operation/Trigger for each required node, resolve suggested field mappings and supplied inputs, and save a concrete Policy. Different Policies from one template may select different implementations across one or multiple Providers. - Show C8 candidate ranks and reasons, including differently named fields, ambiguous and partial candidates. Resolve uncertainty interactively rather than silently selecting based on type. Show Profile intent and implementation description for user-reviewed suitability; do not call this a behavioral proof. - Store each Policy's concrete selections, input/output/event field mappings, explicitly supplied values, provenance and exact Contract/Profile/declaration revisions. Keep the Contract unchanged. Use directed structured paths and validate duplicate/conflicting destination mappings, nested arrays and missing data explicitly. - Implement pure CP adapters for Profile input to operation request, operation result to Profile output, and trigger event to standardized event. Validate source and projected values against their relevant schemas before/after mapping. Allow extra outputs and optional inputs. Materialize only explicitly configured/default-supported values; never assume JSON Schema defaults execute. No arbitrary code or silent coercion. - Keep incomplete drafts saveable with visible unresolved requirements; only structurally complete supported bindings are eligible for validation as ready for future execution. User confirmation cannot override a proven schema mismatch. - Preserve graph dependencies and standardized inter-node wiring through concretization. A partial candidate cannot be silently supplemented by another implementation unless the template explicitly models separate nodes. Direct Policy authoring remains independent and available. - Test adapters locally with realistic data; do not add live Agent dispatch, a substitute Agent daemon, SF-AOP APIs or a claim that full remote orchestration is implemented.  ## Verification and delivery  Automate model/application and browser acceptance tests, persistence, quality/build and docs checks. Reuse existing CP CI and retain reproducible evidence. Fixture-based tests are not live interoperability. Human-reviewed merged PRs, not local code, establish delivery. | `C7`, `C8` | `BLOCKED` | — |
 | `C10` | `control-plane` | **[TASK][MVP] Validate Policy Fulfillment and Revalidate Changed Definitions**<br>## Outcome and ownership  Validate Policy Fulfillment and Revalidate Changed Definitions in stateforge-control-plane.  ## Shared model and boundaries  Profiles define versioned vendor-independent schemas and intended behavior; Providers expose concrete Operations/Triggers, not Profile claims. Contracts are reusable Policy-shaped graphs with virtual Profile nodes, dependencies and standardized data connections. Policies can be built directly from concrete nodes without Profiles/Contracts, or instantiated from Contracts. Implementation selections, confirmed field mappings and supplied values belong to each Policy. Structural matching is not behavioral proof; users review intent when selecting implementations.  CP owns models, persistence, internal interfaces, and React/TypeScript/Vite UI. No SF-AOP dependency, transport design, remote dispatch, SFP/Agent/Provider edits, or fake Agent is authorized. Use explicit accepted-declaration snapshots internally; fixture tests prove CP behavior only. Establish missing minimal CP foundations, reuse existing mechanisms and record decisions. Profile matching is separate from the Provider Views catalog.  ## Required behavior  - Implement a single CP validation and fulfillment-report pipeline for direct and Contract-derived Policies. Check graph validity, concrete declaration references, configured/mapped required inputs, result/event guarantees, Profile coverage when applicable, pinned revisions, and supported adapters. - Keep structural readiness distinct from live Provider health, Capability Assessment, authorization, deployment and execution state. Do not report real-time availability from an offline schema match. Direct Policies bypass Profile/Contract requirements but retain concrete schema and graph validation. - Invalidate affected cached reports when Profile/Contract revisions, confirmed mappings, configuration, accepted manifest/declaration revisions or implementation selections change. Recompute against exact referenced snapshots with deterministic content identities; unchanged unrelated declarations should not invalidate everything. - Preserve pinned Policy revisions and references. New definitions are available updates, not silent rewrites of saved Policies. Require explicit revision adoption and renewed validation when appropriate. Missing/archived/replaced sources produce actionable stale/unresolved diagnostics; never silently switch Provider or auto-remap a changed field. - Prevent incomplete, incompatible, stale or cannot-establish bindings from being classified structurally ready. Display per-node/per-edge coverage, selected implementation, mappings, unresolved obligations and reasons with navigation to repairs. - Preserve historical validation evidence and distinguish current definition changes from already-running work. Without remote execution integration do not implement cancellation/retry/remediation or assert an operation failed because its definition changed. - Complete shared docs/examples and automated CP regression/CI coverage across C5-C10. Scope is CP validation and adapter evidence, not SF-AOP or full installed-system execution.  ## Verification and delivery  Automate model/application and browser acceptance tests, persistence, quality/build and docs checks. Reuse existing CP CI and retain reproducible evidence. Fixture-based tests are not live interoperability. Human-reviewed merged PRs, not local code, establish delivery. | `C6`, `C9` | `BLOCKED` | — |
-| `PRT1` | `provider-runtime` | **[TASK][MVP] Implement Provider Endpoint Discovery**<br>## Description  This first runtime procedure gives the Agent a Provider endpoint it can discover and connect to. It establishes the filesystem and socket lifecycle that Bootstrap will use next.  ## Outcome  A Rust-managed Provider endpoint is published only when its matching local socket is ready, with stable Provider identity and a new endpoint generation for each runtime start.  ## Ownership and boundaries  The Rust Provider Runtime is authoritative for this procedure's SFP transport, wire-level validation, state, retries, session fencing, and error behavior. Use the versioned contract in stateforge-protocol and do not fork or change it. Invoke host-language code only for Provider-specific declarations or business handlers; such callbacks do not own the shared protocol semantics.  ## Required behavior  Create the Provider instance identity and increasing endpoint generation, create and permission the generation-specific local socket, then atomically publish its matching descriptor only after the socket is ready. Retire only runtime-owned artifacts safely. Fail closed on malformed, partial, stale, or mismatched descriptor/socket state. The Agent remains the discovery observer and provisional channel initiator; trust is established by Bootstrap, not discovery.  The implementation must behave consistently with the current Agent and preserve existing SFP contracts. Make resource bounds, state retention, error mapping, concurrency, and startup/shutdown behavior explicit in code and tests.  Use the canonical Protocol descriptor v1 filename, schema, bounds, and permissions rather than creating a second format. Create a generation-specific Unix-domain socket, ensure its mode is restrictive, and atomically publish the descriptor only after the socket is bound and accepting connections. On restart, advance the endpoint generation so stale descriptors and channels cannot be mistaken for the live instance. During shutdown, remove only artifacts owned by this runtime instance; do not delete another Provider's socket or descriptor.  ## Compatibility requirements  Keep the current Agent as an unchanged interoperability peer. Preserve the canonical SFP schema, identifiers, fingerprints, and documented error/retention guarantees. This milestone changes the Provider-side implementation, not Protocol ownership or Agent behavior.  ## Acceptance criteria  - Rust unit and conformance tests cover descriptor/socket identity and generation correlation; atomic publication ordering; permissions; restart generation changes; safe cleanup; malformed/stale endpoint rejection.  Cover missing, malformed, partially written, stale, mismatched, and permission-denied descriptor/socket cases; restart generation changes; publication-before-listener prevention; and safe cleanup when startup fails partway through.  ## Out of scope  Do not add Agent behavior, alter Protocol-owned schemas, change unrelated Provider APIs, or introduce product-specific behavior into Rust. | `A0`, `P0`, `R0` | `READY` | — |
+| `PRT1` | `provider-runtime` | **[TASK][MVP] Implement Provider Endpoint Discovery**<br>## Description  This first runtime procedure gives the Agent a Provider endpoint it can discover and connect to. It establishes the filesystem and socket lifecycle that Bootstrap will use next.  ## Outcome  A Rust-managed Provider endpoint is published only when its matching local socket is ready, with stable Provider identity and a new endpoint generation for each runtime start.  ## Ownership and boundaries  The Rust Provider Runtime is authoritative for this procedure's SFP transport, wire-level validation, state, retries, session fencing, and error behavior. Use the versioned contract in stateforge-protocol and do not fork or change it. Invoke host-language code only for Provider-specific declarations or business handlers; such callbacks do not own the shared protocol semantics.  ## Required behavior  Create the Provider instance identity and increasing endpoint generation, create and permission the generation-specific local socket, then atomically publish its matching descriptor only after the socket is ready. Retire only runtime-owned artifacts safely. Fail closed on malformed, partial, stale, or mismatched descriptor/socket state. The Agent remains the discovery observer and provisional channel initiator; trust is established by Bootstrap, not discovery.  The implementation must behave consistently with the current Agent and preserve existing SFP contracts. Make resource bounds, state retention, error mapping, concurrency, and startup/shutdown behavior explicit in code and tests.  Use the canonical Protocol descriptor v1 filename, schema, bounds, and permissions rather than creating a second format. Create a generation-specific Unix-domain socket, ensure its mode is restrictive, and atomically publish the descriptor only after the socket is bound and accepting connections. On restart, advance the endpoint generation so stale descriptors and channels cannot be mistaken for the live instance. During shutdown, remove only artifacts owned by this runtime instance; do not delete another Provider's socket or descriptor.  ## Compatibility requirements  Keep the current Agent as an unchanged interoperability peer. Preserve the canonical SFP schema, identifiers, fingerprints, and documented error/retention guarantees. This milestone changes the Provider-side implementation, not Protocol ownership or Agent behavior.  ## Acceptance criteria  - Rust unit and conformance tests cover descriptor/socket identity and generation correlation; atomic publication ordering; permissions; restart generation changes; safe cleanup; malformed/stale endpoint rejection.  Cover missing, malformed, partially written, stale, mismatched, and permission-denied descriptor/socket cases; restart generation changes; publication-before-listener prevention; and safe cleanup when startup fails partway through.  ## Out of scope  Do not add Agent behavior, alter Protocol-owned schemas, change unrelated Provider APIs, or introduce product-specific behavior into Rust. | `A0`, `P0`, `R0` | `BLOCKED` | [Issue #1](https://github.com/stateforge-org/stateforge-provider-runtime/issues/1) |
 | `PYR1` | `provider` | **[TASK][MVP] Expose Rust-Managed Endpoint Discovery Through the Python SDK**<br>## Description  This slice connects the existing Provider Python startup experience to Rust endpoint discovery. It is the first migration point where the current Agent can exercise Provider Python backed by the new runtime.  ## Outcome  Existing Provider Python startup and shutdown APIs launch and retire the Rust-owned endpoint without changing the descriptor or Agent-facing contract.  ## Ownership and boundaries  Provider Python remains the public, ergonomic authoring API and the place for Provider-specific declarations and user callbacks. Rust owns the shared SFP transport and procedure semantics, including validation, state, retries, session handling, and recovery where applicable. The Python layer adapts the existing API to Rust; it must not maintain a competing protocol implementation or fallback.  ## Required behavior  Expose the Rust runtime's endpoint lifecycle through the current Provider Python construction and startup API. Preserve existing public imports, configuration, startup/shutdown behavior, descriptor format, and errors. Python must not create a parallel descriptor publisher, socket manager, generation counter, or discovery protocol implementation.  Provider-specific user-defined declarations, operation handlers, trigger callbacks, or readiness/evaluation hooks remain in Python where applicable. The binding passes inputs to Rust and presents Rust outcomes through the existing or narrowly extended ergonomic API; it does not reimplement runtime behavior.  Keep the current Provider constructor, configuration, imports, startup/shutdown calls, and error reporting source-compatible. Map the existing configuration into the Rust runtime, expose its startup result and failures clearly, and ensure shutdown retires the correct runtime-owned endpoint. Package and load the runtime as a required implementation dependency; do not silently fall back to the existing Python descriptor/socket implementation.  ## Compatibility requirements  Preserve existing documented Provider Python imports, declarations, decorators, request/result models, handler signatures, lifecycle calls, and callback behavior. The installed-process integration must use Provider Python backed by the built Rust Runtime and the current Agent; do not pass by silently exercising the legacy Python runtime. Keep Provider-specific business logic in Python.  ## Acceptance criteria  - Existing documented Provider Python imports, decorators, handler signatures, lifecycle calls, and behavior remain source-compatible; any adapter or deprecation is explicitly tested. - Python tests cover the author-facing binding and verify Rust, not a Python fallback, owns descriptor/socket identity and generation correlation; atomic publication ordering; permissions; restart generation changes; safe cleanup; malformed/stale endpoint rejection. - Run an installed-process integration scenario with the current StateForge Agent against Provider Python backed by the Rust Runtime. Verify descriptor/socket identity and generation correlation; atomic publication ordering; permissions; restart generation changes; safe cleanup; malformed/stale endpoint rejection across the real SFP boundary.  Build and install the artifacts, start and stop Provider Python, and verify through the current Agent that descriptor identity, endpoint generation, socket permissions, restart behavior, and cleanup match the existing contract. Exercise runtime load/start failures and prove they do not activate a Python protocol fallback.  ## Out of scope  Do not move Provider-specific business logic into Rust, create a parallel Python SFP runtime, or change Agent behavior. Completing all nine Provider Python milestones together makes the Rust-backed Python Provider the supported runtime path; this milestone is only the endpoint discovery slice. | `A0`, `A13`, `PRT1`, `R0` | `BLOCKED` | — |
 | `PRT2` | `provider-runtime` | **[TASK][MVP] Implement Bootstrap Handshake and Version Negotiation**<br>## Description  After endpoint discovery, the Provider must establish a trusted SFP session before serving procedure calls. This milestone implements the Provider side of the existing Bootstrap contract.  ## Outcome  The Rust runtime establishes a session only after validating the discovered Provider identity and endpoint generation and negotiating a mutually supported SFP version.  ## Ownership and boundaries  The Rust Provider Runtime is authoritative for this procedure's SFP transport, wire-level validation, state, retries, session fencing, and error behavior. Use the versioned contract in stateforge-protocol and do not fork or change it. Invoke host-language code only for Provider-specific declarations or business handlers; such callbacks do not own the shared protocol semantics.  ## Required behavior  Implement Provider-side Bootstrap using canonical Protocol messages. Verify discovered Provider identity and endpoint generation, negotiate the highest mutually supported SFP version, establish session identity/state, and fence requests outside the active session. Reject incompatible versions and stale or mismatched endpoints deterministically.  The implementation must behave consistently with the current Agent and preserve existing SFP contracts. Make resource bounds, state retention, error mapping, concurrency, and startup/shutdown behavior explicit in code and tests.  Consume the canonical Bootstrap messages and rules from Protocol. Compare the identity and generation received over the provisional channel with the endpoint the runtime published. Select the highest mutually supported version according to the contract; reject an empty version intersection and mismatched or stale generations deterministically. Bind subsequent requests to the resulting active session and reject requests arriving on a superseded or invalid channel.  ## Compatibility requirements  Keep the current Agent as an unchanged interoperability peer. Preserve the canonical SFP schema, identifiers, fingerprints, and documented error/retention guarantees. This milestone changes the Provider-side implementation, not Protocol ownership or Agent behavior.  ## Acceptance criteria  - Rust unit and conformance tests cover identity/generation match and mismatch; highest-common-version selection; no-common-version errors; session establishment; stale-session fencing.  Test matching and mismatching identities/generations, version lists with one and several common versions, no common version, malformed handshake messages, repeated connection attempts, and requests associated with a stale session. Verify errors are stable and no later service becomes usable before a successful handshake.  ## Out of scope  Do not add Agent behavior, alter Protocol-owned schemas, change unrelated Provider APIs, or introduce product-specific behavior into Rust. | `A0`, `P0`, `PRT1` | `BLOCKED` | — |
 | `PYR2` | `provider` | **[TASK][MVP] Expose Rust-Managed Session Negotiation Through the Python SDK**<br>## Description  This slice routes Provider Python startup/session management through the Rust Bootstrap implementation. It follows the Rust handshake milestone and provides the first negotiated session for later procedures.  ## Outcome  The existing Python startup API opens the Rust-managed SFP session and surfaces the negotiated result through the established ergonomic interface.  ## Ownership and boundaries  Provider Python remains the public, ergonomic authoring API and the place for Provider-specific declarations and user callbacks. Rust owns the shared SFP transport and procedure semantics, including validation, state, retries, session handling, and recovery where applicable. The Python layer adapts the existing API to Rust; it must not maintain a competing protocol implementation or fallback.  ## Required behavior  Wire the existing Provider Python startup/session API to Rust-managed Bootstrap. Preserve public configuration and lifecycle calls while exposing ergonomic errors and negotiated session information. Python must not independently negotiate versions, validate session identity, or own session fencing.  Provider-specific user-defined declarations, operation handlers, trigger callbacks, or readiness/evaluation hooks remain in Python where applicable. The binding passes inputs to Rust and presents Rust outcomes through the existing or narrowly extended ergonomic API; it does not reimplement runtime behavior.  Preserve Provider Python's public construction, configuration, lifecycle, and import paths. Delegate version negotiation, identity/generation checks, session creation, and fencing to Rust; Python may translate runtime errors into the SDK's established error style but must not make its own negotiation decision. Ensure a failed handshake aborts startup cleanly and does not report the Provider ready.  ## Compatibility requirements  Preserve existing documented Provider Python imports, declarations, decorators, request/result models, handler signatures, lifecycle calls, and callback behavior. The installed-process integration must use Provider Python backed by the built Rust Runtime and the current Agent; do not pass by silently exercising the legacy Python runtime. Keep Provider-specific business logic in Python.  ## Acceptance criteria  - Existing documented Provider Python imports, decorators, handler signatures, lifecycle calls, and behavior remain source-compatible; any adapter or deprecation is explicitly tested. - Python tests cover the author-facing binding and verify Rust, not a Python fallback, owns identity/generation match and mismatch; highest-common-version selection; no-common-version errors; session establishment; stale-session fencing. - Run an installed-process integration scenario with the current StateForge Agent against Provider Python backed by the Rust Runtime. Verify identity/generation match and mismatch; highest-common-version selection; no-common-version errors; session establishment; stale-session fencing across the real SFP boundary.  Exercise successful negotiation and startup failure against the current Agent using installed Provider Python and the built Rust runtime. Verify common-version selection, no-common-version failure, identity/generation mismatch, stale-session rejection, and source compatibility for existing callers.  ## Out of scope  Do not move Provider-specific business logic into Rust, create a parallel Python SFP runtime, or change Agent behavior. Completing all nine Provider Python milestones together makes the Rust-backed Python Provider the supported runtime path; this milestone is only the Bootstrap session negotiation slice. | `A0`, `A13`, `PRT2` | `BLOCKED` | — |
@@ -11023,6 +12702,41 @@ _No cross-repository relationships are registered yet._
 | `PYR8` | `provider` | **[TASK][MVP] Expose Rust-Managed Trigger Publication and Acknowledgement Through the Python SDK**<br>## Description  This slice keeps Python trigger declarations and event-producing callbacks while handing publication and acknowledgement to Rust. It is the Python binding for the shared trigger procedure.  ## Outcome  Existing Python trigger authoring remains usable, but Rust owns publication IDs, transport, replay, deduplication, acknowledgements, and backpressure.  ## Ownership and boundaries  Provider Python remains the public, ergonomic authoring API and the place for Provider-specific declarations and user callbacks. Rust owns the shared SFP transport and procedure semantics, including validation, state, retries, session handling, and recovery where applicable. The Python layer adapts the existing API to Rust; it must not maintain a competing protocol implementation or fallback.  ## Required behavior  Preserve current Python trigger declarations and event-producing callback API while handing events to Rust. Python must not implement publication transport, IDs/deduplication, retry/replay, acknowledgement state, or session semantics; it provides ergonomic authoring and invokes Provider-specific event callbacks.  Provider-specific user-defined declarations, operation handlers, trigger callbacks, or readiness/evaluation hooks remain in Python where applicable. The binding passes inputs to Rust and presents Rust outcomes through the existing or narrowly extended ergonomic API; it does not reimplement runtime behavior.  Preserve trigger declarations, callback signatures, and event construction in Provider Python. Pass each produced event to Rust for schema validation and publication. Surface accepted, duplicate, rejected, retry, and terminal transport outcomes through the ergonomic SDK API without implementing a parallel Python queue or acknowledgement state machine.  ## Compatibility requirements  Preserve existing documented Provider Python imports, declarations, decorators, request/result models, handler signatures, lifecycle calls, and callback behavior. The installed-process integration must use Provider Python backed by the built Rust Runtime and the current Agent; do not pass by silently exercising the legacy Python runtime. Keep Provider-specific business logic in Python.  ## Acceptance criteria  - Existing documented Provider Python imports, decorators, handler signatures, lifecycle calls, and behavior remain source-compatible; any adapter or deprecation is explicitly tested. - Python tests cover the author-facing binding and verify Rust, not a Python fallback, owns accepted-new; accepted-duplicate replay; changed-content conflict; lost acknowledgement; invalid payload/session; bounded backpressure. - Run an installed-process integration scenario with the current StateForge Agent against Provider Python backed by the Rust Runtime. Verify accepted-new; accepted-duplicate replay; changed-content conflict; lost acknowledgement; invalid payload/session; bounded backpressure across the real SFP boundary.  Test callback/API compatibility and run the Agent against installed Rust-backed Provider Python for accepted-new, duplicate replay, conflicting content, lost acknowledgement, invalid payload/session, ordering, and bounded backpressure. Confirm replay retains the same publication identity and does not re-run event detection unless the host callback contract explicitly requires it.  ## Out of scope  Do not move Provider-specific business logic into Rust, create a parallel Python SFP runtime, or change Agent behavior. Completing all nine Provider Python milestones together makes the Rust-backed Python Provider the supported runtime path; this milestone is only the trigger publication and acknowledgement slice. | `A13`, `A4`, `PRT8`, `R4` | `BLOCKED` | — |
 | `PRT9` | `provider-runtime` | **[TASK][MVP] Implement Disconnection Recovery and State Reconciliation**<br>## Description  The final runtime procedure reconciles endpoint/session continuity with in-flight operations and trigger publications after disconnection. It depends on the earlier runtime procedures because recovery must restore their state consistently.  ## Outcome  Rust re-establishes a valid session, fences old channels, and resumes only the operation and trigger work justified by retained state and Protocol rules.  ## Ownership and boundaries  The Rust Provider Runtime is authoritative for this procedure's SFP transport, wire-level validation, state, retries, session fencing, and error behavior. Use the versioned contract in stateforge-protocol and do not fork or change it. Invoke host-language code only for Provider-specific declarations or business handlers; such callbacks do not own the shared protocol semantics.  ## Required behavior  Implement Provider-side recovery using Rust-owned session, admission, lifecycle, and trigger state. Fence stale channels/generations, classify retained versus lost state, resume observation/publication safely, and never redispatch uncertain operations automatically. Preserve Protocol-defined indeterminate outcomes; do not promise recovery beyond retained evidence.  The implementation must behave consistently with the current Agent and preserve existing SFP contracts. Make resource bounds, state retention, error mapping, concurrency, and startup/shutdown behavior explicit in code and tests.  Follow the Protocol recovery order: rediscover and validate the endpoint, negotiate a new session, fence the old channel, classify state continuity, then reconcile admissions, operation observations, and trigger publications. Resume observation/replay from retained cursors or identities. If accepted-operation state is unavailable or ambiguous, report the defined indeterminate condition; never automatically redispatch an uncertain side effect. Preserve the distinction between transport loss and business-operation cancellation.  ## Compatibility requirements  Keep the current Agent as an unchanged interoperability peer. Preserve the canonical SFP schema, identifiers, fingerprints, and documented error/retention guarantees. This milestone changes the Provider-side implementation, not Protocol ownership or Agent behavior.  ## Acceptance criteria  - Rust unit and conformance tests cover disconnect/reconnect; stale session/generation fencing; retained/lost operation state; trigger replay; uncertain admission without automatic redispatch.  Test reconnect with unchanged and changed endpoint generations; stale channel rejection; retained and lost admission/lifecycle records; resuming late operation observers; trigger replay after lost acknowledgement; duplicate acknowledgement; and ambiguous admission without redispatch. Verify cleanup and bounded state recovery.  ## Out of scope  Do not add Agent behavior, alter Protocol-owned schemas, change unrelated Provider APIs, or introduce product-specific behavior into Rust. | `A11`, `P8`, `P9`, `PYR8`, `R9` | `BLOCKED` | — |
 | `PYR9` | `provider` | **[TASK][MVP] Expose Rust-Managed Disconnection Recovery Through the Python SDK**<br>## Description  This slice makes Rust-managed recovery the behavior behind the existing Provider Python lifecycle. It closes the procedure-by-procedure migration and enables the supported Rust-backed Python Provider path.  ## Outcome  Provider Python preserves its public lifecycle and callbacks while delegating reconnect, fencing, replay, and reconciliation decisions entirely to Rust.  ## Ownership and boundaries  Provider Python remains the public, ergonomic authoring API and the place for Provider-specific declarations and user callbacks. Rust owns the shared SFP transport and procedure semantics, including validation, state, retries, session handling, and recovery where applicable. The Python layer adapts the existing API to Rust; it must not maintain a competing protocol implementation or fallback.  ## Required behavior  Preserve Provider Python startup, shutdown, and callback APIs while exposing Rust-managed reconnection/reconciliation. Python must not own session recovery, state replay, stale-channel fencing, redispatch decisions, or retry semantics. Provider-specific callbacks remain host code; uncertainty is reported from Rust runtime state.  Provider-specific user-defined declarations, operation handlers, trigger callbacks, or readiness/evaluation hooks remain in Python where applicable. The binding passes inputs to Rust and presents Rust outcomes through the existing or narrowly extended ergonomic API; it does not reimplement runtime behavior.  Keep existing Provider construction, startup/shutdown, handler, and callback APIs. Bind their lifecycle to the Rust runtime's reconnect/reconciliation state. Python may restart or re-register Provider-specific callbacks as required by the SDK, but must not decide session continuity, replay cursors, whether to redispatch, or whether an outcome is indeterminate. Surface those outcomes from Rust without converting uncertainty into success or a fresh execution.  ## Compatibility requirements  Preserve existing documented Provider Python imports, declarations, decorators, request/result models, handler signatures, lifecycle calls, and callback behavior. The installed-process integration must use Provider Python backed by the built Rust Runtime and the current Agent; do not pass by silently exercising the legacy Python runtime. Keep Provider-specific business logic in Python.  ## Acceptance criteria  - Existing documented Provider Python imports, decorators, handler signatures, lifecycle calls, and behavior remain source-compatible; any adapter or deprecation is explicitly tested. - Python tests cover the author-facing binding and verify Rust, not a Python fallback, owns disconnect/reconnect; stale session/generation fencing; retained/lost operation state; trigger replay; uncertain admission without automatic redispatch. - Run an installed-process integration scenario with the current StateForge Agent against Provider Python backed by the Rust Runtime. Verify disconnect/reconnect; stale session/generation fencing; retained/lost operation state; trigger replay; uncertain admission without automatic redispatch across the real SFP boundary.  Use installed Provider Python and the current Agent to test disconnect/reconnect, stale generation/session fencing, retained/lost operation state, resumed observation, trigger replay and duplicate acknowledgements, and uncertain admission without automatic redispatch. Verify Python public API compatibility and no Python recovery fallback.  ## Out of scope  Do not move Provider-specific business logic into Rust, create a parallel Python SFP runtime, or change Agent behavior. Completing all nine Provider Python milestones together makes the Rust-backed Python Provider the supported runtime path; this milestone is only the disconnection recovery and state reconciliation slice. | `A11`, `A13`, `PRT9`, `R9` | `BLOCKED` | — |
+| `O1` | `sf-aop` | **[TASK][MVP] Define the SF-AOP Agent Enrollment and Initial Credential Issuance Contract**<br>## Description  Define the canonical SF-AOP wire contract for Agent Enrollment and Initial Credential Issuance in `stateforge-aop`, using the [approved SF-AOP specification](https://docs.google.com/document/d/1haknLY2GriCjkvf4AwaICDXJm5nkVOA5-GaYRVYSFNA/edit).  ## Outcome  A versioned, testable contract, normative behavior, validation rules, and conformance vectors for Agent Enrollment and Initial Credential Issuance are committed for Engine and Agent consumers.  ## Ownership and boundaries  `stateforge-aop` owns SF-AOP wire shape, context-independent validation, compatibility rules, and conformance examples. Engine and Agent own their runtime state and local policy. The embedding application owns product authorization, CA administration, and trust decisions. Keep SF-AOP separate from SFP; use `stateforge-protocol` only for canonical SFP contracts. Interpret existing “Control Plane” wording through the approved Engine split.  ## Required behavior  Define the Agent-initiated enrollment exchange, request identity, CSR submission, pending and final outcomes, credential delivery, and same-request recovery. The Agent's private key never crosses the wire. Specify approval, rejection, and expiration as outcomes without making the protocol the authority for whether any of them occurs. Specify field presence, identifiers, ordering, bounds, errors, retry/idempotency, version compatibility, and deterministic valid/invalid vectors. If the approved design has no dedicated exchange, state that explicitly and do not add an RPC.  ## Compatibility requirements  Preserve Agent-initiated mTLS, stable Agent identity, independent logical streams, and the approved recovery semantics. Any incompatible wire change is explicitly versioned. Do not redefine SFP behavior or move host/product policy into the protocol.  ## Acceptance criteria  - The contract and normative procedure rules match the approved specification. - Validators and fixtures cover the procedure's key success, failure, retry, and recovery cases. - Repository-configured contract lint/generation checks and the conformance suite pass. - Human review confirms one canonical owner and no invented protocol exchange.  ## Out of scope  No Engine or Agent runtime implementation, embedded CA, Control Plane product feature, SFP contract change, or unapproved schema/transport technology decision. | — | `READY` | — |
+| `E1` | `engine` | **[TASK][MVP] Implement Agent Enrollment and Initial Credential Issuance in StateForge Engine**<br>## Description  Implement the Engine side of Agent Enrollment and Initial Credential Issuance in Rust, consuming the canonical SF-AOP contract from `stateforge-aop` (O1 is the blocking contract milestone). Use the [approved SF-AOP specification](https://docs.google.com/document/d/1haknLY2GriCjkvf4AwaICDXJm5nkVOA5-GaYRVYSFNA/edit).  ## Outcome  Accept enrollment exchanges over the Agent-initiated authenticated channel and connect them to an embedding-application-owned enrollment and trust interface. Preserve request identity and pending/final state across reconnects, return existing results without duplicate registration or issuance, and deliver host-issued credentials. Keep CA keys and approval policy outside the Engine.  ## Ownership and boundaries  The Rust Engine owns reusable Engine-side SF-AOP runtime behavior and persistence required by this procedure. `stateforge-aop` owns wire semantics; the Agent owns its client-side and local SFP behavior. The embedding application supplies CA, authorization, and product policy through an integration boundary; the Engine does not become a CA. Profiles, Contracts, and product APIs stay in the Control Plane.  ## Required behavior  Accept enrollment exchanges over the Agent-initiated authenticated channel and connect them to an embedding-application-owned enrollment and trust interface. Preserve request identity and pending/final state across reconnects, return existing results without duplicate registration or issuance, and deliver host-issued credentials. Keep CA keys and approval policy outside the Engine. Keep identifiers, retries, concurrency, retention, resource bounds, error mapping, and startup/shutdown behavior explicit. Import canonical SF-AOP/SFP rules instead of duplicating them.  ## Compatibility requirements  Preserve the approved SF-AOP contract and current Agent behavior. Use `stateforge-protocol` as the SFP authority when the Engine interacts with the Agent/Provider path; do not change Agent behavior or wire definitions in this milestone.  ## Acceptance criteria  - Rust tests cover the procedure's state transitions, identity, concurrency, persistence, retries, bounds, and failure cases. - Canonical contract fixtures pass without a copied wire validator. - Isolated peer tests cover Engine behavior; real Engine/Agent process interoperability is verified by the dependent Agent milestone.  ## Out of scope  No Agent changes, canonical protocol changes, embedded CA, Control Plane product APIs, Profiles/Contracts, or Provider Runtime migration. | `O1` | `BLOCKED` | — |
+| `A15` | `agent` | **[TASK][MVP] Implement the Agent Side of Agent Enrollment and Initial Credential Issuance**<br>## Description  Implement the Agent side of Agent Enrollment and Initial Credential Issuance against the Engine and canonical SF-AOP contract. Use the [approved SF-AOP specification](https://docs.google.com/document/d/1haknLY2GriCjkvf4AwaICDXJm5nkVOA5-GaYRVYSFNA/edit).  ## Outcome  Generate a local private key and CSR, assign and durably retain the enrollment request identity, submit and resume the same request after interruption, and securely stage the returned trust material and certificate. Keep the private key local and enable later SF-AOP authentication only after successful credential storage.  ## Ownership and boundaries  The Rust StateForge Agent owns its SF-AOP client behavior and local operational state. The Rust Engine owns the server-side SF-AOP runtime and host integration; `stateforge-aop` owns the wire contract. SFP Provider communication remains Agent-side and uses `stateforge-protocol` and the Provider Runtime. The embedding application retains product authorization and CA policy.  ## Required behavior  Generate a local private key and CSR, assign and durably retain the enrollment request identity, submit and resume the same request after interruption, and securely stage the returned trust material and certificate. Keep the private key local and enable later SF-AOP authentication only after successful credential storage. Keep retries, identity, storage, resource bounds, error mapping, and recovery explicit. Use protocol-owned validation and decisions for message-only semantics; add Agent checks only for local state or policy.  ## Compatibility requirements  Keep the Agent as the Agent-initiated SF-AOP peer and preserve existing SFP/provider behavior, stable identities, and disconnected-mode guarantees. Do not redefine canonical contracts or imply that an SF-AOP interruption changes Provider operation outcomes.  ## Acceptance criteria  - Agent tests cover the procedure's local state, recovery, idempotency, and error cases. - Conformance fixtures from `stateforge-aop` pass. - Real Engine and Agent processes interoperate over the actual SF-AOP boundary; simulated peers may supplement isolated tests but do not replace this evidence.  ## Out of scope  No Engine implementation changes, SF-AOP/SFP wire-contract changes, Control Plane product or CA administration, Provider Runtime migration, or new generic recovery protocol. | `E1`, `O1` | `BLOCKED` | — |
+| `O2` | `sf-aop` | **[TASK][MVP] Define the SF-AOP Session Establishment Contract**<br>## Description  Define the canonical SF-AOP wire contract for Session Establishment in `stateforge-aop`, using the [approved SF-AOP specification](https://docs.google.com/document/d/1haknLY2GriCjkvf4AwaICDXJm5nkVOA5-GaYRVYSFNA/edit).  ## Outcome  A versioned, testable contract, normative behavior, validation rules, and conformance vectors for Session Establishment are committed for Engine and Agent consumers.  ## Ownership and boundaries  `stateforge-aop` owns SF-AOP wire shape, context-independent validation, compatibility rules, and conformance examples. Engine and Agent own their runtime state and local policy. The embedding application owns product authorization, CA administration, and trust decisions. Keep SF-AOP separate from SFP; use `stateforge-protocol` only for canonical SFP contracts. Interpret existing “Control Plane” wording through the approved Engine split.  ## Required behavior  Define mTLS session negotiation, supported-version offer/selection, session identity, authorization/version failure outcomes, stream association, promotion, and previous-session fencing. A failed attempt must not displace the current authoritative session; Control, Inventory, Operation-State, and Trigger streams remain logically independent. Specify field presence, identifiers, ordering, bounds, errors, retry/idempotency, version compatibility, and deterministic valid/invalid vectors. If the approved design has no dedicated exchange, state that explicitly and do not add an RPC.  ## Compatibility requirements  Preserve Agent-initiated mTLS, stable Agent identity, independent logical streams, and the approved recovery semantics. Any incompatible wire change is explicitly versioned. Do not redefine SFP behavior or move host/product policy into the protocol.  ## Acceptance criteria  - The contract and normative procedure rules match the approved specification. - Validators and fixtures cover the procedure's key success, failure, retry, and recovery cases. - Repository-configured contract lint/generation checks and the conformance suite pass. - Human review confirms one canonical owner and no invented protocol exchange.  ## Out of scope  No Engine or Agent runtime implementation, embedded CA, Control Plane product feature, SFP contract change, or unapproved schema/transport technology decision. | `O1` | `BLOCKED` | — |
+| `E2` | `engine` | **[TASK][MVP] Implement Session Establishment in StateForge Engine**<br>## Description  Implement the Engine side of Session Establishment in Rust, consuming the canonical SF-AOP contract from `stateforge-aop` (O2 is the blocking contract milestone). Use the [approved SF-AOP specification](https://docs.google.com/document/d/1haknLY2GriCjkvf4AwaICDXJm5nkVOA5-GaYRVYSFNA/edit).  ## Outcome  Validate authenticated connections using host-supplied trust and authorization decisions, negotiate the highest mutually supported version, issue a fresh session_id, and promote only after all checks succeed. Preserve an existing authoritative session on failure, fence it only after successful promotion, and manage the four independent logical streams.  ## Ownership and boundaries  The Rust Engine owns reusable Engine-side SF-AOP runtime behavior and persistence required by this procedure. `stateforge-aop` owns wire semantics; the Agent owns its client-side and local SFP behavior. The embedding application supplies CA, authorization, and product policy through an integration boundary; the Engine does not become a CA. Profiles, Contracts, and product APIs stay in the Control Plane.  ## Required behavior  Validate authenticated connections using host-supplied trust and authorization decisions, negotiate the highest mutually supported version, issue a fresh session_id, and promote only after all checks succeed. Preserve an existing authoritative session on failure, fence it only after successful promotion, and manage the four independent logical streams. Keep identifiers, retries, concurrency, retention, resource bounds, error mapping, and startup/shutdown behavior explicit. Import canonical SF-AOP/SFP rules instead of duplicating them.  ## Compatibility requirements  Preserve the approved SF-AOP contract and current Agent behavior. Use `stateforge-protocol` as the SFP authority when the Engine interacts with the Agent/Provider path; do not change Agent behavior or wire definitions in this milestone.  ## Acceptance criteria  - Rust tests cover the procedure's state transitions, identity, concurrency, persistence, retries, bounds, and failure cases. - Canonical contract fixtures pass without a copied wire validator. - Isolated peer tests cover Engine behavior; real Engine/Agent process interoperability is verified by the dependent Agent milestone.  ## Out of scope  No Agent changes, canonical protocol changes, embedded CA, Control Plane product APIs, Profiles/Contracts, or Provider Runtime migration. | `O1`, `O2` | `BLOCKED` | — |
+| `A16` | `agent` | **[TASK][MVP] Implement the Agent Side of Session Establishment**<br>## Description  Implement the Agent side of Session Establishment against the Engine and canonical SF-AOP contract. Use the [approved SF-AOP specification](https://docs.google.com/document/d/1haknLY2GriCjkvf4AwaICDXJm5nkVOA5-GaYRVYSFNA/edit).  ## Outcome  Initiate mTLS connections, offer supported SF-AOP versions, and open logical streams only after successful session establishment. Recover an individual stream under a valid session; after full connection loss establish a new session, restore retained state, and reject stale-session traffic.  ## Ownership and boundaries  The Rust StateForge Agent owns its SF-AOP client behavior and local operational state. The Rust Engine owns the server-side SF-AOP runtime and host integration; `stateforge-aop` owns the wire contract. SFP Provider communication remains Agent-side and uses `stateforge-protocol` and the Provider Runtime. The embedding application retains product authorization and CA policy.  ## Required behavior  Initiate mTLS connections, offer supported SF-AOP versions, and open logical streams only after successful session establishment. Recover an individual stream under a valid session; after full connection loss establish a new session, restore retained state, and reject stale-session traffic. Keep retries, identity, storage, resource bounds, error mapping, and recovery explicit. Use protocol-owned validation and decisions for message-only semantics; add Agent checks only for local state or policy.  ## Compatibility requirements  Keep the Agent as the Agent-initiated SF-AOP peer and preserve existing SFP/provider behavior, stable identities, and disconnected-mode guarantees. Do not redefine canonical contracts or imply that an SF-AOP interruption changes Provider operation outcomes.  ## Acceptance criteria  - Agent tests cover the procedure's local state, recovery, idempotency, and error cases. - Conformance fixtures from `stateforge-aop` pass. - Real Engine and Agent processes interoperate over the actual SF-AOP boundary; simulated peers may supplement isolated tests but do not replace this evidence.  ## Out of scope  No Engine implementation changes, SF-AOP/SFP wire-contract changes, Control Plane product or CA administration, Provider Runtime migration, or new generic recovery protocol. | `A15`, `E2`, `O1`, `O2` | `BLOCKED` | — |
+| `O3` | `sf-aop` | **[TASK][MVP] Define the SF-AOP Provider Discovery and Inventory Synchronization Contract**<br>## Description  Define the canonical SF-AOP wire contract for Provider Discovery and Inventory Synchronization in `stateforge-aop`, using the [approved SF-AOP specification](https://docs.google.com/document/d/1haknLY2GriCjkvf4AwaICDXJm5nkVOA5-GaYRVYSFNA/edit).  ## Outcome  A versioned, testable contract, normative behavior, validation rules, and conformance vectors for Provider Discovery and Inventory Synchronization are committed for Engine and Agent consumers.  ## Ownership and boundaries  `stateforge-aop` owns SF-AOP wire shape, context-independent validation, compatibility rules, and conformance examples. Engine and Agent own their runtime state and local policy. The embedding application owns product authorization, CA administration, and trust decisions. Keep SF-AOP separate from SFP; use `stateforge-protocol` only for canonical SFP contracts. Interpret existing “Control Plane” wording through the approved Engine split.  ## Required behavior  Define inventory publication and acceptance messages, Provider instance and generation identity, manifest/revision representation, snapshots or updates, acknowledgement, replay, duplicate handling, and stale/conflicting revision behavior. Keep local endpoint discovery and SFP manifest exchange distinct from SF-AOP inventory transport. Specify field presence, identifiers, ordering, bounds, errors, retry/idempotency, version compatibility, and deterministic valid/invalid vectors. If the approved design has no dedicated exchange, state that explicitly and do not add an RPC.  ## Compatibility requirements  Preserve Agent-initiated mTLS, stable Agent identity, independent logical streams, and the approved recovery semantics. Any incompatible wire change is explicitly versioned. Do not redefine SFP behavior or move host/product policy into the protocol.  ## Acceptance criteria  - The contract and normative procedure rules match the approved specification. - Validators and fixtures cover the procedure's key success, failure, retry, and recovery cases. - Repository-configured contract lint/generation checks and the conformance suite pass. - Human review confirms one canonical owner and no invented protocol exchange.  ## Out of scope  No Engine or Agent runtime implementation, embedded CA, Control Plane product feature, SFP contract change, or unapproved schema/transport technology decision. | `O2` | `BLOCKED` | — |
+| `E3` | `engine` | **[TASK][MVP] Implement Provider Discovery and Inventory Synchronization in StateForge Engine**<br>## Description  Implement the Engine side of Provider Discovery and Inventory Synchronization in Rust, consuming the canonical SF-AOP contract from `stateforge-aop` (O3 is the blocking contract milestone). Use the [approved SF-AOP specification](https://docs.google.com/document/d/1haknLY2GriCjkvf4AwaICDXJm5nkVOA5-GaYRVYSFNA/edit).  ## Outcome  Validate and persist Agent-published Provider inventory, identities, generations, and manifest revisions; reconcile accepted snapshots atomically and acknowledge only committed state. Handle duplicate, stale, incomplete, or conflicting revisions deterministically without inventing Provider state.  ## Ownership and boundaries  The Rust Engine owns reusable Engine-side SF-AOP runtime behavior and persistence required by this procedure. `stateforge-aop` owns wire semantics; the Agent owns its client-side and local SFP behavior. The embedding application supplies CA, authorization, and product policy through an integration boundary; the Engine does not become a CA. Profiles, Contracts, and product APIs stay in the Control Plane.  ## Required behavior  Validate and persist Agent-published Provider inventory, identities, generations, and manifest revisions; reconcile accepted snapshots atomically and acknowledge only committed state. Handle duplicate, stale, incomplete, or conflicting revisions deterministically without inventing Provider state. Keep identifiers, retries, concurrency, retention, resource bounds, error mapping, and startup/shutdown behavior explicit. Import canonical SF-AOP/SFP rules instead of duplicating them.  ## Compatibility requirements  Preserve the approved SF-AOP contract and current Agent behavior. Use `stateforge-protocol` as the SFP authority when the Engine interacts with the Agent/Provider path; do not change Agent behavior or wire definitions in this milestone.  ## Acceptance criteria  - Rust tests cover the procedure's state transitions, identity, concurrency, persistence, retries, bounds, and failure cases. - Canonical contract fixtures pass without a copied wire validator. - Isolated peer tests cover Engine behavior; real Engine/Agent process interoperability is verified by the dependent Agent milestone.  ## Out of scope  No Agent changes, canonical protocol changes, embedded CA, Control Plane product APIs, Profiles/Contracts, or Provider Runtime migration. | `O2`, `O3` | `BLOCKED` | — |
+| `A17` | `agent` | **[TASK][MVP] Implement the Agent Side of Provider Discovery and Inventory Synchronization**<br>## Description  Implement the Agent side of Provider Discovery and Inventory Synchronization against the Engine and canonical SF-AOP contract. Use the [approved SF-AOP specification](https://docs.google.com/document/d/1haknLY2GriCjkvf4AwaICDXJm5nkVOA5-GaYRVYSFNA/edit).  ## Outcome  Discover local Provider endpoints through SFP, validate and retain their manifests, and publish bounded inventory snapshots or revisions over SF-AOP. Recover publication after reconnect while preserving Provider identity, endpoint generation, and manifest revision.  ## Ownership and boundaries  The Rust StateForge Agent owns its SF-AOP client behavior and local operational state. The Rust Engine owns the server-side SF-AOP runtime and host integration; `stateforge-aop` owns the wire contract. SFP Provider communication remains Agent-side and uses `stateforge-protocol` and the Provider Runtime. The embedding application retains product authorization and CA policy.  ## Required behavior  Discover local Provider endpoints through SFP, validate and retain their manifests, and publish bounded inventory snapshots or revisions over SF-AOP. Recover publication after reconnect while preserving Provider identity, endpoint generation, and manifest revision. Keep retries, identity, storage, resource bounds, error mapping, and recovery explicit. Use protocol-owned validation and decisions for message-only semantics; add Agent checks only for local state or policy.  ## Compatibility requirements  Keep the Agent as the Agent-initiated SF-AOP peer and preserve existing SFP/provider behavior, stable identities, and disconnected-mode guarantees. Do not redefine canonical contracts or imply that an SF-AOP interruption changes Provider operation outcomes.  ## Acceptance criteria  - Agent tests cover the procedure's local state, recovery, idempotency, and error cases. - Conformance fixtures from `stateforge-aop` pass. - Real Engine and Agent processes interoperate over the actual SF-AOP boundary; simulated peers may supplement isolated tests but do not replace this evidence.  ## Out of scope  No Engine implementation changes, SF-AOP/SFP wire-contract changes, Control Plane product or CA administration, Provider Runtime migration, or new generic recovery protocol. | `A16`, `E3`, `O2`, `O3` | `BLOCKED` | — |
+| `O4` | `sf-aop` | **[TASK][MVP] Define the SF-AOP Operation Dispatch and Admission Contract**<br>## Description  Define the canonical SF-AOP wire contract for Operation Dispatch and Admission in `stateforge-aop`, using the [approved SF-AOP specification](https://docs.google.com/document/d/1haknLY2GriCjkvf4AwaICDXJm5nkVOA5-GaYRVYSFNA/edit).  ## Outcome  A versioned, testable contract, normative behavior, validation rules, and conformance vectors for Operation Dispatch and Admission are committed for Engine and Agent consumers.  ## Ownership and boundaries  `stateforge-aop` owns SF-AOP wire shape, context-independent validation, compatibility rules, and conformance examples. Engine and Agent own their runtime state and local policy. The embedding application owns product authorization, CA administration, and trust decisions. Keep SF-AOP separate from SFP; use `stateforge-protocol` only for canonical SFP contracts. Interpret existing “Control Plane” wording through the approved Engine split.  ## Required behavior  Define the immutable Engine-to-Agent invocation envelope, stable operation identity, exact Provider target, payload/deadline/context fields, admission dispositions, correlation, retry, conflict, and uncertain-result semantics. A retry must resolve the same invocation; it must not select another Provider or Agent. Specify field presence, identifiers, ordering, bounds, errors, retry/idempotency, version compatibility, and deterministic valid/invalid vectors. If the approved design has no dedicated exchange, state that explicitly and do not add an RPC.  ## Compatibility requirements  Preserve Agent-initiated mTLS, stable Agent identity, independent logical streams, and the approved recovery semantics. Any incompatible wire change is explicitly versioned. Do not redefine SFP behavior or move host/product policy into the protocol.  ## Acceptance criteria  - The contract and normative procedure rules match the approved specification. - Validators and fixtures cover the procedure's key success, failure, retry, and recovery cases. - Repository-configured contract lint/generation checks and the conformance suite pass. - Human review confirms one canonical owner and no invented protocol exchange.  ## Out of scope  No Engine or Agent runtime implementation, embedded CA, Control Plane product feature, SFP contract change, or unapproved schema/transport technology decision. | `O2`, `O3` | `BLOCKED` | — |
+| `E4` | `engine` | **[TASK][MVP] Implement Operation Dispatch and Admission in StateForge Engine**<br>## Description  Implement the Engine side of Operation Dispatch and Admission in Rust, consuming the canonical SF-AOP contract from `stateforge-aop` (O4 is the blocking contract milestone). Use the [approved SF-AOP specification](https://docs.google.com/document/d/1haknLY2GriCjkvf4AwaICDXJm5nkVOA5-GaYRVYSFNA/edit).  ## Outcome  Persist an immutable invocation identity before dispatch, send it to the selected Agent and Provider instance, and correlate admission outcomes. Resolve identical retries from retained state, reject changed-content reuse, and preserve an explicit unresolved outcome when proof of admission is unavailable. Do not silently reroute or redispatch side effects.  ## Ownership and boundaries  The Rust Engine owns reusable Engine-side SF-AOP runtime behavior and persistence required by this procedure. `stateforge-aop` owns wire semantics; the Agent owns its client-side and local SFP behavior. The embedding application supplies CA, authorization, and product policy through an integration boundary; the Engine does not become a CA. Profiles, Contracts, and product APIs stay in the Control Plane.  ## Required behavior  Persist an immutable invocation identity before dispatch, send it to the selected Agent and Provider instance, and correlate admission outcomes. Resolve identical retries from retained state, reject changed-content reuse, and preserve an explicit unresolved outcome when proof of admission is unavailable. Do not silently reroute or redispatch side effects. Keep identifiers, retries, concurrency, retention, resource bounds, error mapping, and startup/shutdown behavior explicit. Import canonical SF-AOP/SFP rules instead of duplicating them.  ## Compatibility requirements  Preserve the approved SF-AOP contract and current Agent behavior. Use `stateforge-protocol` as the SFP authority when the Engine interacts with the Agent/Provider path; do not change Agent behavior or wire definitions in this milestone.  ## Acceptance criteria  - Rust tests cover the procedure's state transitions, identity, concurrency, persistence, retries, bounds, and failure cases. - Canonical contract fixtures pass without a copied wire validator. - Isolated peer tests cover Engine behavior; real Engine/Agent process interoperability is verified by the dependent Agent milestone.  ## Out of scope  No Agent changes, canonical protocol changes, embedded CA, Control Plane product APIs, Profiles/Contracts, or Provider Runtime migration. | `A17`, `O3`, `O4` | `BLOCKED` | — |
+| `A18` | `agent` | **[TASK][MVP] Implement the Agent Side of Operation Dispatch and Admission**<br>## Description  Implement the Agent side of Operation Dispatch and Admission against the Engine and canonical SF-AOP contract. Use the [approved SF-AOP specification](https://docs.google.com/document/d/1haknLY2GriCjkvf4AwaICDXJm5nkVOA5-GaYRVYSFNA/edit).  ## Outcome  Translate Engine dispatches to the selected Provider's canonical SFP admission request while preserving invocation identity and immutable fields. Coordinate admission and recovery using SFP semantics; return accepted, rejected, or unresolved outcomes without creating a second execution on retry.  ## Ownership and boundaries  The Rust StateForge Agent owns its SF-AOP client behavior and local operational state. The Rust Engine owns the server-side SF-AOP runtime and host integration; `stateforge-aop` owns the wire contract. SFP Provider communication remains Agent-side and uses `stateforge-protocol` and the Provider Runtime. The embedding application retains product authorization and CA policy.  ## Required behavior  Translate Engine dispatches to the selected Provider's canonical SFP admission request while preserving invocation identity and immutable fields. Coordinate admission and recovery using SFP semantics; return accepted, rejected, or unresolved outcomes without creating a second execution on retry. Keep retries, identity, storage, resource bounds, error mapping, and recovery explicit. Use protocol-owned validation and decisions for message-only semantics; add Agent checks only for local state or policy.  ## Compatibility requirements  Keep the Agent as the Agent-initiated SF-AOP peer and preserve existing SFP/provider behavior, stable identities, and disconnected-mode guarantees. Do not redefine canonical contracts or imply that an SF-AOP interruption changes Provider operation outcomes.  ## Acceptance criteria  - Agent tests cover the procedure's local state, recovery, idempotency, and error cases. - Conformance fixtures from `stateforge-aop` pass. - Real Engine and Agent processes interoperate over the actual SF-AOP boundary; simulated peers may supplement isolated tests but do not replace this evidence.  ## Out of scope  No Engine implementation changes, SF-AOP/SFP wire-contract changes, Control Plane product or CA administration, Provider Runtime migration, or new generic recovery protocol. | `A17`, `E4`, `O3`, `O4` | `BLOCKED` | — |
+| `O5` | `sf-aop` | **[TASK][MVP] Define the SF-AOP Operation Cancellation Contract**<br>## Description  Define the canonical SF-AOP wire contract for Operation Cancellation in `stateforge-aop`, using the [approved SF-AOP specification](https://docs.google.com/document/d/1haknLY2GriCjkvf4AwaICDXJm5nkVOA5-GaYRVYSFNA/edit).  ## Outcome  A versioned, testable contract, normative behavior, validation rules, and conformance vectors for Operation Cancellation are committed for Engine and Agent consumers.  ## Ownership and boundaries  `stateforge-aop` owns SF-AOP wire shape, context-independent validation, compatibility rules, and conformance examples. Engine and Agent own their runtime state and local policy. The embedding application owns product authorization, CA administration, and trust decisions. Keep SF-AOP separate from SFP; use `stateforge-protocol` only for canonical SFP contracts. Interpret existing “Control Plane” wording through the approved Engine split.  ## Required behavior  Define the operation-scoped cancellation request, correlation, retry/idempotency, and definitive or indeterminate dispositions. Distinguish cancellation intent, cancellation request, and authoritative CANCELLED evidence; connection loss alone is not cancellation. Specify field presence, identifiers, ordering, bounds, errors, retry/idempotency, version compatibility, and deterministic valid/invalid vectors. If the approved design has no dedicated exchange, state that explicitly and do not add an RPC.  ## Compatibility requirements  Preserve Agent-initiated mTLS, stable Agent identity, independent logical streams, and the approved recovery semantics. Any incompatible wire change is explicitly versioned. Do not redefine SFP behavior or move host/product policy into the protocol.  ## Acceptance criteria  - The contract and normative procedure rules match the approved specification. - Validators and fixtures cover the procedure's key success, failure, retry, and recovery cases. - Repository-configured contract lint/generation checks and the conformance suite pass. - Human review confirms one canonical owner and no invented protocol exchange.  ## Out of scope  No Engine or Agent runtime implementation, embedded CA, Control Plane product feature, SFP contract change, or unapproved schema/transport technology decision. | `O4` | `BLOCKED` | — |
+| `E5` | `engine` | **[TASK][MVP] Implement Operation Cancellation in StateForge Engine**<br>## Description  Implement the Engine side of Operation Cancellation in Rust, consuming the canonical SF-AOP contract from `stateforge-aop` (O5 is the blocking contract milestone). Use the [approved SF-AOP specification](https://docs.google.com/document/d/1haknLY2GriCjkvf4AwaICDXJm5nkVOA5-GaYRVYSFNA/edit).  ## Outcome  Persist cancellation intent, deliver it to the correct Agent for the existing operation identity, correlate the disposition, and retain/retry unanswered intent under bounded policy. Report cancellation only from authoritative Agent/Provider evidence and preserve uncertainty during interruption.  ## Ownership and boundaries  The Rust Engine owns reusable Engine-side SF-AOP runtime behavior and persistence required by this procedure. `stateforge-aop` owns wire semantics; the Agent owns its client-side and local SFP behavior. The embedding application supplies CA, authorization, and product policy through an integration boundary; the Engine does not become a CA. Profiles, Contracts, and product APIs stay in the Control Plane.  ## Required behavior  Persist cancellation intent, deliver it to the correct Agent for the existing operation identity, correlate the disposition, and retain/retry unanswered intent under bounded policy. Report cancellation only from authoritative Agent/Provider evidence and preserve uncertainty during interruption. Keep identifiers, retries, concurrency, retention, resource bounds, error mapping, and startup/shutdown behavior explicit. Import canonical SF-AOP/SFP rules instead of duplicating them.  ## Compatibility requirements  Preserve the approved SF-AOP contract and current Agent behavior. Use `stateforge-protocol` as the SFP authority when the Engine interacts with the Agent/Provider path; do not change Agent behavior or wire definitions in this milestone.  ## Acceptance criteria  - Rust tests cover the procedure's state transitions, identity, concurrency, persistence, retries, bounds, and failure cases. - Canonical contract fixtures pass without a copied wire validator. - Isolated peer tests cover Engine behavior; real Engine/Agent process interoperability is verified by the dependent Agent milestone.  ## Out of scope  No Agent changes, canonical protocol changes, embedded CA, Control Plane product APIs, Profiles/Contracts, or Provider Runtime migration. | `A18`, `O4`, `O5` | `BLOCKED` | — |
+| `A19` | `agent` | **[TASK][MVP] Implement the Agent Side of Operation Cancellation**<br>## Description  Implement the Agent side of Operation Cancellation against the Engine and canonical SF-AOP contract. Use the [approved SF-AOP specification](https://docs.google.com/document/d/1haknLY2GriCjkvf4AwaICDXJm5nkVOA5-GaYRVYSFNA/edit).  ## Outcome  Forward cancellation through SFP using the original operation identity, preserve cancellation intent across reconnect, and return only the disposition supported by Provider evidence. Do not convert transport loss or a request acknowledgement into terminal cancellation.  ## Ownership and boundaries  The Rust StateForge Agent owns its SF-AOP client behavior and local operational state. The Rust Engine owns the server-side SF-AOP runtime and host integration; `stateforge-aop` owns the wire contract. SFP Provider communication remains Agent-side and uses `stateforge-protocol` and the Provider Runtime. The embedding application retains product authorization and CA policy.  ## Required behavior  Forward cancellation through SFP using the original operation identity, preserve cancellation intent across reconnect, and return only the disposition supported by Provider evidence. Do not convert transport loss or a request acknowledgement into terminal cancellation. Keep retries, identity, storage, resource bounds, error mapping, and recovery explicit. Use protocol-owned validation and decisions for message-only semantics; add Agent checks only for local state or policy.  ## Compatibility requirements  Keep the Agent as the Agent-initiated SF-AOP peer and preserve existing SFP/provider behavior, stable identities, and disconnected-mode guarantees. Do not redefine canonical contracts or imply that an SF-AOP interruption changes Provider operation outcomes.  ## Acceptance criteria  - Agent tests cover the procedure's local state, recovery, idempotency, and error cases. - Conformance fixtures from `stateforge-aop` pass. - Real Engine and Agent processes interoperate over the actual SF-AOP boundary; simulated peers may supplement isolated tests but do not replace this evidence.  ## Out of scope  No Engine implementation changes, SF-AOP/SFP wire-contract changes, Control Plane product or CA administration, Provider Runtime migration, or new generic recovery protocol. | `A18`, `E5`, `O4`, `O5` | `BLOCKED` | — |
+| `O6` | `sf-aop` | **[TASK][MVP] Define the SF-AOP Operation State Synchronization Contract**<br>## Description  Define the canonical SF-AOP wire contract for Operation State Synchronization in `stateforge-aop`, using the [approved SF-AOP specification](https://docs.google.com/document/d/1haknLY2GriCjkvf4AwaICDXJm5nkVOA5-GaYRVYSFNA/edit).  ## Outcome  A versioned, testable contract, normative behavior, validation rules, and conformance vectors for Operation State Synchronization are committed for Engine and Agent consumers.  ## Ownership and boundaries  `stateforge-aop` owns SF-AOP wire shape, context-independent validation, compatibility rules, and conformance examples. Engine and Agent own their runtime state and local policy. The embedding application owns product authorization, CA administration, and trust decisions. Keep SF-AOP separate from SFP; use `stateforge-protocol` only for canonical SFP contracts. Interpret existing “Control Plane” wording through the approved Engine split.  ## Required behavior  Define Operation-State subscriptions, snapshot/progress messages, per-operation sequence or cursor semantics, terminal evidence, gap handling, and bounded replay. Preserve best-effort intermediate progress while retaining authoritative terminal outcomes; disconnect is not failure or cancellation. Specify field presence, identifiers, ordering, bounds, errors, retry/idempotency, version compatibility, and deterministic valid/invalid vectors. If the approved design has no dedicated exchange, state that explicitly and do not add an RPC.  ## Compatibility requirements  Preserve Agent-initiated mTLS, stable Agent identity, independent logical streams, and the approved recovery semantics. Any incompatible wire change is explicitly versioned. Do not redefine SFP behavior or move host/product policy into the protocol.  ## Acceptance criteria  - The contract and normative procedure rules match the approved specification. - Validators and fixtures cover the procedure's key success, failure, retry, and recovery cases. - Repository-configured contract lint/generation checks and the conformance suite pass. - Human review confirms one canonical owner and no invented protocol exchange.  ## Out of scope  No Engine or Agent runtime implementation, embedded CA, Control Plane product feature, SFP contract change, or unapproved schema/transport technology decision. | `O4` | `BLOCKED` | — |
+| `E6` | `engine` | **[TASK][MVP] Implement Operation State Synchronization in StateForge Engine**<br>## Description  Implement the Engine side of Operation State Synchronization in Rust, consuming the canonical SF-AOP contract from `stateforge-aop` (O6 is the blocking contract milestone). Use the [approved SF-AOP specification](https://docs.google.com/document/d/1haknLY2GriCjkvf4AwaICDXJm5nkVOA5-GaYRVYSFNA/edit).  ## Outcome  Manage subscriptions and accept Agent observations under the current session, reject stale or invalid state, and integrate validated current and terminal state with Engine execution records. Preserve per-operation ordering/gap semantics and terminal evidence without claiming unlimited history.  ## Ownership and boundaries  The Rust Engine owns reusable Engine-side SF-AOP runtime behavior and persistence required by this procedure. `stateforge-aop` owns wire semantics; the Agent owns its client-side and local SFP behavior. The embedding application supplies CA, authorization, and product policy through an integration boundary; the Engine does not become a CA. Profiles, Contracts, and product APIs stay in the Control Plane.  ## Required behavior  Manage subscriptions and accept Agent observations under the current session, reject stale or invalid state, and integrate validated current and terminal state with Engine execution records. Preserve per-operation ordering/gap semantics and terminal evidence without claiming unlimited history. Keep identifiers, retries, concurrency, retention, resource bounds, error mapping, and startup/shutdown behavior explicit. Import canonical SF-AOP/SFP rules instead of duplicating them.  ## Compatibility requirements  Preserve the approved SF-AOP contract and current Agent behavior. Use `stateforge-protocol` as the SFP authority when the Engine interacts with the Agent/Provider path; do not change Agent behavior or wire definitions in this milestone.  ## Acceptance criteria  - Rust tests cover the procedure's state transitions, identity, concurrency, persistence, retries, bounds, and failure cases. - Canonical contract fixtures pass without a copied wire validator. - Isolated peer tests cover Engine behavior; real Engine/Agent process interoperability is verified by the dependent Agent milestone.  ## Out of scope  No Agent changes, canonical protocol changes, embedded CA, Control Plane product APIs, Profiles/Contracts, or Provider Runtime migration. | `A18`, `O4`, `O6` | `BLOCKED` | — |
+| `A20` | `agent` | **[TASK][MVP] Implement the Agent Side of Operation State Synchronization**<br>## Description  Implement the Agent side of Operation State Synchronization against the Engine and canonical SF-AOP contract. Use the [approved SF-AOP specification](https://docs.google.com/document/d/1haknLY2GriCjkvf4AwaICDXJm5nkVOA5-GaYRVYSFNA/edit).  ## Outcome  Observe Provider operation state through SFP, forward live snapshots, durably journal validated observations while SF-AOP is unavailable, and retain terminal evidence separately. Replay with original per-operation sequence after reconnect and fence stale-session updates.  ## Ownership and boundaries  The Rust StateForge Agent owns its SF-AOP client behavior and local operational state. The Rust Engine owns the server-side SF-AOP runtime and host integration; `stateforge-aop` owns the wire contract. SFP Provider communication remains Agent-side and uses `stateforge-protocol` and the Provider Runtime. The embedding application retains product authorization and CA policy.  ## Required behavior  Observe Provider operation state through SFP, forward live snapshots, durably journal validated observations while SF-AOP is unavailable, and retain terminal evidence separately. Replay with original per-operation sequence after reconnect and fence stale-session updates. Keep retries, identity, storage, resource bounds, error mapping, and recovery explicit. Use protocol-owned validation and decisions for message-only semantics; add Agent checks only for local state or policy.  ## Compatibility requirements  Keep the Agent as the Agent-initiated SF-AOP peer and preserve existing SFP/provider behavior, stable identities, and disconnected-mode guarantees. Do not redefine canonical contracts or imply that an SF-AOP interruption changes Provider operation outcomes.  ## Acceptance criteria  - Agent tests cover the procedure's local state, recovery, idempotency, and error cases. - Conformance fixtures from `stateforge-aop` pass. - Real Engine and Agent processes interoperate over the actual SF-AOP boundary; simulated peers may supplement isolated tests but do not replace this evidence.  ## Out of scope  No Engine implementation changes, SF-AOP/SFP wire-contract changes, Control Plane product or CA administration, Provider Runtime migration, or new generic recovery protocol. | `A18`, `E6`, `O4`, `O6` | `BLOCKED` | — |
+| `O7` | `sf-aop` | **[TASK][MVP] Define the SF-AOP Trigger Publication and Delivery Contract**<br>## Description  Define the canonical SF-AOP wire contract for Trigger Publication and Delivery in `stateforge-aop`, using the [approved SF-AOP specification](https://docs.google.com/document/d/1haknLY2GriCjkvf4AwaICDXJm5nkVOA5-GaYRVYSFNA/edit).  ## Outcome  A versioned, testable contract, normative behavior, validation rules, and conformance vectors for Trigger Publication and Delivery are committed for Engine and Agent consumers.  ## Ownership and boundaries  `stateforge-aop` owns SF-AOP wire shape, context-independent validation, compatibility rules, and conformance examples. Engine and Agent own their runtime state and local policy. The embedding application owns product authorization, CA administration, and trust decisions. Keep SF-AOP separate from SFP; use `stateforge-protocol` only for canonical SFP contracts. Interpret existing “Control Plane” wording through the approved Engine split.  ## Required behavior  Define Trigger stream publication identity, versioned trigger identifier, payload, acknowledgement dispositions, deduplication, conflict and retry semantics. State explicitly that delivery ordering between distinct publications is not guaranteed and delivery acknowledgement does not guarantee exactly-once Policy execution. Specify field presence, identifiers, ordering, bounds, errors, retry/idempotency, version compatibility, and deterministic valid/invalid vectors. If the approved design has no dedicated exchange, state that explicitly and do not add an RPC.  ## Compatibility requirements  Preserve Agent-initiated mTLS, stable Agent identity, independent logical streams, and the approved recovery semantics. Any incompatible wire change is explicitly versioned. Do not redefine SFP behavior or move host/product policy into the protocol.  ## Acceptance criteria  - The contract and normative procedure rules match the approved specification. - Validators and fixtures cover the procedure's key success, failure, retry, and recovery cases. - Repository-configured contract lint/generation checks and the conformance suite pass. - Human review confirms one canonical owner and no invented protocol exchange.  ## Out of scope  No Engine or Agent runtime implementation, embedded CA, Control Plane product feature, SFP contract change, or unapproved schema/transport technology decision. | `O2`, `O3` | `BLOCKED` | — |
+| `E7` | `engine` | **[TASK][MVP] Implement Trigger Publication and Delivery in StateForge Engine**<br>## Description  Implement the Engine side of Trigger Publication and Delivery in Rust, consuming the canonical SF-AOP contract from `stateforge-aop` (O7 is the blocking contract milestone). Use the [approved SF-AOP specification](https://docs.google.com/document/d/1haknLY2GriCjkvf4AwaICDXJm5nkVOA5-GaYRVYSFNA/edit).  ## Outcome  Durably accept each valid Agent publication before acknowledging, deduplicate by canonical publication identity/content, and expose accepted events to Engine policy execution without changing event identity. Bound pending state and preserve independent retry/acknowledgement semantics.  ## Ownership and boundaries  The Rust Engine owns reusable Engine-side SF-AOP runtime behavior and persistence required by this procedure. `stateforge-aop` owns wire semantics; the Agent owns its client-side and local SFP behavior. The embedding application supplies CA, authorization, and product policy through an integration boundary; the Engine does not become a CA. Profiles, Contracts, and product APIs stay in the Control Plane.  ## Required behavior  Durably accept each valid Agent publication before acknowledging, deduplicate by canonical publication identity/content, and expose accepted events to Engine policy execution without changing event identity. Bound pending state and preserve independent retry/acknowledgement semantics. Keep identifiers, retries, concurrency, retention, resource bounds, error mapping, and startup/shutdown behavior explicit. Import canonical SF-AOP/SFP rules instead of duplicating them.  ## Compatibility requirements  Preserve the approved SF-AOP contract and current Agent behavior. Use `stateforge-protocol` as the SFP authority when the Engine interacts with the Agent/Provider path; do not change Agent behavior or wire definitions in this milestone.  ## Acceptance criteria  - Rust tests cover the procedure's state transitions, identity, concurrency, persistence, retries, bounds, and failure cases. - Canonical contract fixtures pass without a copied wire validator. - Isolated peer tests cover Engine behavior; real Engine/Agent process interoperability is verified by the dependent Agent milestone.  ## Out of scope  No Agent changes, canonical protocol changes, embedded CA, Control Plane product APIs, Profiles/Contracts, or Provider Runtime migration. | `A17`, `O2`, `O3`, `O7` | `BLOCKED` | — |
+| `A21` | `agent` | **[TASK][MVP] Implement the Agent Side of Trigger Publication and Delivery**<br>## Description  Implement the Agent side of Trigger Publication and Delivery against the Engine and canonical SF-AOP contract. Use the [approved SF-AOP specification](https://docs.google.com/document/d/1haknLY2GriCjkvf4AwaICDXJm5nkVOA5-GaYRVYSFNA/edit).  ## Outcome  Durably accept SFP publications before acknowledging Providers, queue accepted events within bounded capacity, forward them over SF-AOP with identical identity and content, and retain/retry unacknowledged events across stream or session recovery.  ## Ownership and boundaries  The Rust StateForge Agent owns its SF-AOP client behavior and local operational state. The Rust Engine owns the server-side SF-AOP runtime and host integration; `stateforge-aop` owns the wire contract. SFP Provider communication remains Agent-side and uses `stateforge-protocol` and the Provider Runtime. The embedding application retains product authorization and CA policy.  ## Required behavior  Durably accept SFP publications before acknowledging Providers, queue accepted events within bounded capacity, forward them over SF-AOP with identical identity and content, and retain/retry unacknowledged events across stream or session recovery. Keep retries, identity, storage, resource bounds, error mapping, and recovery explicit. Use protocol-owned validation and decisions for message-only semantics; add Agent checks only for local state or policy.  ## Compatibility requirements  Keep the Agent as the Agent-initiated SF-AOP peer and preserve existing SFP/provider behavior, stable identities, and disconnected-mode guarantees. Do not redefine canonical contracts or imply that an SF-AOP interruption changes Provider operation outcomes.  ## Acceptance criteria  - Agent tests cover the procedure's local state, recovery, idempotency, and error cases. - Conformance fixtures from `stateforge-aop` pass. - Real Engine and Agent processes interoperate over the actual SF-AOP boundary; simulated peers may supplement isolated tests but do not replace this evidence.  ## Out of scope  No Engine implementation changes, SF-AOP/SFP wire-contract changes, Control Plane product or CA administration, Provider Runtime migration, or new generic recovery protocol. | `A16`, `A17`, `E7`, `O2`, `O3`, `O7` | `BLOCKED` | — |
+| `O8` | `sf-aop` | **[TASK][MVP] Define the SF-AOP Agent Credential Lifecycle Contract**<br>## Description  Define the canonical SF-AOP wire contract for Agent Credential Lifecycle in `stateforge-aop`, using the [approved SF-AOP specification](https://docs.google.com/document/d/1haknLY2GriCjkvf4AwaICDXJm5nkVOA5-GaYRVYSFNA/edit).  ## Outcome  A versioned, testable contract, normative behavior, validation rules, and conformance vectors for Agent Credential Lifecycle are committed for Engine and Agent consumers.  ## Ownership and boundaries  `stateforge-aop` owns SF-AOP wire shape, context-independent validation, compatibility rules, and conformance examples. Engine and Agent own their runtime state and local policy. The embedding application owns product authorization, CA administration, and trust decisions. Keep SF-AOP separate from SFP; use `stateforge-protocol` only for canonical SFP contracts. Interpret existing “Control Plane” wording through the approved Engine split.  ## Required behavior  Define renewal and recovery exchanges, CSR and request identity, replacement trust-material distribution, staged credential activation, replacement-session proof, and preservation of the registered Agent identity. Keep CA rotation schedules and issuance policy with the embedding application. Specify field presence, identifiers, ordering, bounds, errors, retry/idempotency, version compatibility, and deterministic valid/invalid vectors. If the approved design has no dedicated exchange, state that explicitly and do not add an RPC.  ## Compatibility requirements  Preserve Agent-initiated mTLS, stable Agent identity, independent logical streams, and the approved recovery semantics. Any incompatible wire change is explicitly versioned. Do not redefine SFP behavior or move host/product policy into the protocol.  ## Acceptance criteria  - The contract and normative procedure rules match the approved specification. - Validators and fixtures cover the procedure's key success, failure, retry, and recovery cases. - Repository-configured contract lint/generation checks and the conformance suite pass. - Human review confirms one canonical owner and no invented protocol exchange.  ## Out of scope  No Engine or Agent runtime implementation, embedded CA, Control Plane product feature, SFP contract change, or unapproved schema/transport technology decision. | `O1`, `O2` | `BLOCKED` | — |
+| `E8` | `engine` | **[TASK][MVP] Implement Agent Credential Lifecycle in StateForge Engine**<br>## Description  Implement the Engine side of Agent Credential Lifecycle in Rust, consuming the canonical SF-AOP contract from `stateforge-aop` (O8 is the blocking contract milestone). Use the [approved SF-AOP specification](https://docs.google.com/document/d/1haknLY2GriCjkvf4AwaICDXJm5nkVOA5-GaYRVYSFNA/edit).  ## Outcome  Route renewal, trust-material, and recovery exchanges through a host-owned credential integration boundary; preserve request identity and issuance outcomes, stage replacements, and support activation through a fresh session. Do not embed a CA or make administrative trust decisions.  ## Ownership and boundaries  The Rust Engine owns reusable Engine-side SF-AOP runtime behavior and persistence required by this procedure. `stateforge-aop` owns wire semantics; the Agent owns its client-side and local SFP behavior. The embedding application supplies CA, authorization, and product policy through an integration boundary; the Engine does not become a CA. Profiles, Contracts, and product APIs stay in the Control Plane.  ## Required behavior  Route renewal, trust-material, and recovery exchanges through a host-owned credential integration boundary; preserve request identity and issuance outcomes, stage replacements, and support activation through a fresh session. Do not embed a CA or make administrative trust decisions. Keep identifiers, retries, concurrency, retention, resource bounds, error mapping, and startup/shutdown behavior explicit. Import canonical SF-AOP/SFP rules instead of duplicating them.  ## Compatibility requirements  Preserve the approved SF-AOP contract and current Agent behavior. Use `stateforge-protocol` as the SFP authority when the Engine interacts with the Agent/Provider path; do not change Agent behavior or wire definitions in this milestone.  ## Acceptance criteria  - Rust tests cover the procedure's state transitions, identity, concurrency, persistence, retries, bounds, and failure cases. - Canonical contract fixtures pass without a copied wire validator. - Isolated peer tests cover Engine behavior; real Engine/Agent process interoperability is verified by the dependent Agent milestone.  ## Out of scope  No Agent changes, canonical protocol changes, embedded CA, Control Plane product APIs, Profiles/Contracts, or Provider Runtime migration. | `O1`, `O2`, `O8` | `BLOCKED` | — |
+| `A22` | `agent` | **[TASK][MVP] Implement the Agent Side of Agent Credential Lifecycle**<br>## Description  Implement the Agent side of Agent Credential Lifecycle against the Engine and canonical SF-AOP contract. Use the [approved SF-AOP specification](https://docs.google.com/document/d/1haknLY2GriCjkvf4AwaICDXJm5nkVOA5-GaYRVYSFNA/edit).  ## Outcome  Generate replacement key material and CSRs locally, submit and resume stable renewal/recovery requests, durably stage replacement credentials and trust material, prove usability through a fresh session, then retire old credentials without changing agent_id.  ## Ownership and boundaries  The Rust StateForge Agent owns its SF-AOP client behavior and local operational state. The Rust Engine owns the server-side SF-AOP runtime and host integration; `stateforge-aop` owns the wire contract. SFP Provider communication remains Agent-side and uses `stateforge-protocol` and the Provider Runtime. The embedding application retains product authorization and CA policy.  ## Required behavior  Generate replacement key material and CSRs locally, submit and resume stable renewal/recovery requests, durably stage replacement credentials and trust material, prove usability through a fresh session, then retire old credentials without changing agent_id. Keep retries, identity, storage, resource bounds, error mapping, and recovery explicit. Use protocol-owned validation and decisions for message-only semantics; add Agent checks only for local state or policy.  ## Compatibility requirements  Keep the Agent as the Agent-initiated SF-AOP peer and preserve existing SFP/provider behavior, stable identities, and disconnected-mode guarantees. Do not redefine canonical contracts or imply that an SF-AOP interruption changes Provider operation outcomes.  ## Acceptance criteria  - Agent tests cover the procedure's local state, recovery, idempotency, and error cases. - Conformance fixtures from `stateforge-aop` pass. - Real Engine and Agent processes interoperate over the actual SF-AOP boundary; simulated peers may supplement isolated tests but do not replace this evidence.  ## Out of scope  No Engine implementation changes, SF-AOP/SFP wire-contract changes, Control Plane product or CA administration, Provider Runtime migration, or new generic recovery protocol. | `A15`, `A16`, `E8`, `O1`, `O2`, `O8` | `BLOCKED` | — |
+| `O9` | `sf-aop` | **[TASK][MVP] Define the SF-AOP Agent Revocation Contract**<br>## Description  Define the canonical SF-AOP wire contract for Agent Revocation in `stateforge-aop`, using the [approved SF-AOP specification](https://docs.google.com/document/d/1haknLY2GriCjkvf4AwaICDXJm5nkVOA5-GaYRVYSFNA/edit).  ## Outcome  A versioned, testable contract, normative behavior, validation rules, and conformance vectors for Agent Revocation are committed for Engine and Agent consumers.  ## Ownership and boundaries  `stateforge-aop` owns SF-AOP wire shape, context-independent validation, compatibility rules, and conformance examples. Engine and Agent own their runtime state and local policy. The embedding application owns product authorization, CA administration, and trust decisions. Keep SF-AOP separate from SFP; use `stateforge-protocol` only for canonical SFP contracts. Interpret existing “Control Plane” wording through the approved Engine split.  ## Required behavior  Specify revocation as an embedding-application authorization decision enforced by the Engine: invalidate session authority, terminate streams, and reject later establishment. Keep certificate revocation distinct. The approved design requires no dedicated SF-AOP revocation exchange and does not infer local operation cancellation. Specify field presence, identifiers, ordering, bounds, errors, retry/idempotency, version compatibility, and deterministic valid/invalid vectors. If the approved design has no dedicated exchange, state that explicitly and do not add an RPC.  ## Compatibility requirements  Preserve Agent-initiated mTLS, stable Agent identity, independent logical streams, and the approved recovery semantics. Any incompatible wire change is explicitly versioned. Do not redefine SFP behavior or move host/product policy into the protocol.  ## Acceptance criteria  - The contract and normative procedure rules match the approved specification. - Validators and fixtures cover the procedure's key success, failure, retry, and recovery cases. - Repository-configured contract lint/generation checks and the conformance suite pass. - Human review confirms one canonical owner and no invented protocol exchange.  ## Out of scope  No Engine or Agent runtime implementation, embedded CA, Control Plane product feature, SFP contract change, or unapproved schema/transport technology decision. | `O2`, `O8` | `BLOCKED` | — |
+| `E9` | `engine` | **[TASK][MVP] Implement Agent Revocation in StateForge Engine**<br>## Description  Implement the Engine side of Agent Revocation in Rust, consuming the canonical SF-AOP contract from `stateforge-aop` (O9 is the blocking contract milestone). Use the [approved SF-AOP specification](https://docs.google.com/document/d/1haknLY2GriCjkvf4AwaICDXJm5nkVOA5-GaYRVYSFNA/edit).  ## Outcome  Consume the host application's current Agent-authorization decision, durably enforce revocation, invalidate all related session authority, terminate active streams, and reject subsequent establishment regardless of certificate validity. Preserve Agent identity and do not terminate already admitted local Provider operations.  ## Ownership and boundaries  The Rust Engine owns reusable Engine-side SF-AOP runtime behavior and persistence required by this procedure. `stateforge-aop` owns wire semantics; the Agent owns its client-side and local SFP behavior. The embedding application supplies CA, authorization, and product policy through an integration boundary; the Engine does not become a CA. Profiles, Contracts, and product APIs stay in the Control Plane.  ## Required behavior  Consume the host application's current Agent-authorization decision, durably enforce revocation, invalidate all related session authority, terminate active streams, and reject subsequent establishment regardless of certificate validity. Preserve Agent identity and do not terminate already admitted local Provider operations. Keep identifiers, retries, concurrency, retention, resource bounds, error mapping, and startup/shutdown behavior explicit. Import canonical SF-AOP/SFP rules instead of duplicating them.  ## Compatibility requirements  Preserve the approved SF-AOP contract and current Agent behavior. Use `stateforge-protocol` as the SFP authority when the Engine interacts with the Agent/Provider path; do not change Agent behavior or wire definitions in this milestone.  ## Acceptance criteria  - Rust tests cover the procedure's state transitions, identity, concurrency, persistence, retries, bounds, and failure cases. - Canonical contract fixtures pass without a copied wire validator. - Isolated peer tests cover Engine behavior; real Engine/Agent process interoperability is verified by the dependent Agent milestone.  ## Out of scope  No Agent changes, canonical protocol changes, embedded CA, Control Plane product APIs, Profiles/Contracts, or Provider Runtime migration. | `E2`, `E8`, `O2`, `O8` | `BLOCKED` | — |
+| `A23` | `agent` | **[TASK][MVP] Implement the Agent Side of Agent Revocation**<br>## Description  Implement the Agent side of Agent Revocation against the Engine and canonical SF-AOP contract. Use the [approved SF-AOP specification](https://docs.google.com/document/d/1haknLY2GriCjkvf4AwaICDXJm5nkVOA5-GaYRVYSFNA/edit).  ## Outcome  Handle server-side stream termination and rejected reconnection while revoked, preserve existing disconnected-mode SFP responsibilities and admitted operations, and establish a fresh session only after valid reauthorization and credentials. Do not add a revocation RPC or infer operation failure.  ## Ownership and boundaries  The Rust StateForge Agent owns its SF-AOP client behavior and local operational state. The Rust Engine owns the server-side SF-AOP runtime and host integration; `stateforge-aop` owns the wire contract. SFP Provider communication remains Agent-side and uses `stateforge-protocol` and the Provider Runtime. The embedding application retains product authorization and CA policy.  ## Required behavior  Handle server-side stream termination and rejected reconnection while revoked, preserve existing disconnected-mode SFP responsibilities and admitted operations, and establish a fresh session only after valid reauthorization and credentials. Do not add a revocation RPC or infer operation failure. Keep retries, identity, storage, resource bounds, error mapping, and recovery explicit. Use protocol-owned validation and decisions for message-only semantics; add Agent checks only for local state or policy.  ## Compatibility requirements  Keep the Agent as the Agent-initiated SF-AOP peer and preserve existing SFP/provider behavior, stable identities, and disconnected-mode guarantees. Do not redefine canonical contracts or imply that an SF-AOP interruption changes Provider operation outcomes.  ## Acceptance criteria  - Agent tests cover the procedure's local state, recovery, idempotency, and error cases. - Conformance fixtures from `stateforge-aop` pass. - Real Engine and Agent processes interoperate over the actual SF-AOP boundary; simulated peers may supplement isolated tests but do not replace this evidence.  ## Out of scope  No Engine implementation changes, SF-AOP/SFP wire-contract changes, Control Plane product or CA administration, Provider Runtime migration, or new generic recovery protocol. | `A16`, `A22`, `E9`, `O2`, `O8` | `BLOCKED` | — |
+| `PL1` | `engine` | **[TASK][MVP] Implement Policer: Executable Policy Model and Lifecycle Management in StateForge Engine**<br>## Description  Implement the Rust Policer executable Policy model and lifecycle in StateForge Engine. The complete user-supplied requirements are preserved in the Engine Context file docs/policer/STATEFORGE_POLICER_IMPLEMENTATION_MILESTONES.md under “Milestone 1 — Policer: Executable Policy Model and Lifecycle Management”; that source is normative.  ## Outcome  Applications can register, validate, retrieve, version, enable, disable, roll back, and archive concrete Policies without owning a separate Policy registry. Each accepted execution pins one immutable executable version through active and retained history.  ## Ownership and boundaries  Policer owns Policy identity, executable representation/versioning, validation, activation, archival, and retention. The embedding application owns authoring UI, authentication/authorization, authorship, and product metadata. Profiles and Contracts remain Control Plane concepts; Policer does not install or resolve them. SF-AOP owns Agent communication and Provider inventory; Providers execute Operations.  ## Required behavior  - Represent Policy execution as a directed acyclic graph of concrete Provider Operation/Trigger nodes and Policer Logic nodes. Support sequential/concurrent paths, conditionals, convergence, independent entry points, typed bindings, and explicit structured iteration; reject arbitrary cycles. - Keep stable Policy identity separate from immutable executable versions. Every execution pins exactly one committed version. Validate node/edge identity, graph structure, entry points, iteration scope, determinable capability/schema bindings, and execution configuration with actionable errors. - Coordinate version publication atomically with initiation. Rollback selects a prior version for future work. Disable/archive prevent new executions without cancelling accepted work. Retain versions needed by active or retained history. - Persist lifecycle state through the separately approved Engine persistence architecture.  ## Compatibility requirements  Remain embeddable without Control Plane. Reference only concrete capabilities aligned with SF-AOP inventory and SFP Manifests; preserve execution versions and outcomes across later Policy changes. Policy activation is separate from cancellation.  ## Acceptance criteria  Rust tests cover valid sequential, concurrent/convergent, and iterative graphs; invalid cycles/references/entry points/bindings; version publication races; immutable execution-version pinning; rollback; disable/re-enable; archival; and retained history.  ## Out of scope  Control Plane UI, visual authoring, Profiles/Contracts, Contract evaluation, Provider deployment, marketplace, database technology choice, and language SDK bindings. | — | `READY` | — |
+| `PL2` | `engine` | **[TASK][MVP] Implement Policer: Concrete Capability Binding and Typed Execution Context in StateForge Engine**<br>## Description  Implement Policer capability binding and typed execution data using Provider inventory delivered through SF-AOP. The complete user-supplied requirements are preserved in the Engine Context file docs/policer/STATEFORGE_POLICER_IMPLEMENTATION_MILESTONES.md under “Milestone 2 — Policer: Concrete Capability Binding and Typed Execution Context”; that source is normative.  ## Outcome  A Policy resolves nodes to concrete Provider instances, constructs schema-valid Operation inputs from execution data, and consumes immutable outputs. Concurrent executions, branches, and iterations remain isolated.  ## Ownership and boundaries  Policer owns capability references, static/dynamic instance selection, Execution Context, typed bindings, data-dependency validation, runtime input resolution, and pre-dispatch validation. SF-AOP owns Agent communication, inventory synchronization, invocation/admission, and Operation-State synchronization. Providers own capability schemas and execution. Policer must not implement SFP or call Providers directly.  ## Required behavior  - Bind Operation and Trigger nodes to concrete declared capabilities and Provider instances; identify a Provider independently of its current Agent route. - Support static binding without substitution and Policy-defined dynamic selection over available inventory. Resolve to one concrete instance before invocation creation; define missing and ambiguous outcomes, enforce capability/schema requirements, and expose selection. - Once created, an invocation’s target and immutable request never change. SF-AOP retries preserve its identity; target change requires distinct authorized execution intent. - Give each execution an isolated Context containing initial inputs, applicable Trigger data, committed node outputs, iteration scope, and required execution metadata. Outputs are immutable and separately scoped per branch/iteration. - Bind inputs explicitly from typed literals, initial inputs, Trigger data, prior outputs, iteration data, or supported typed expressions. Keep Control Flow distinct from Data Flow; dispatch only when both are ready. - Validate determinable references and schemas at registration, then validate actual resolved values against the concrete schema at execution. Distinguish pending from unavailable data and account for skipped/unreachable branches.  ## Compatibility requirements  Use canonical SFP Manifest schemas and Engine-side SF-AOP inventory. Do not introduce virtual capabilities, Contract resolution, implicit failover, or shared mutable execution data. Preserve request/target identity and make outputs recoverable through Engine persistence.  ## Acceptance criteria  Rust tests cover static/dynamic/ambiguous selection, no silent failover, schema mismatch, explicit binding and output isolation, concurrent executions/iterations, pending versus skipped data, and preservation of invocation identity/target/request during recovery.  ## Out of scope  Profiles/Contracts, vendor-neutral capabilities, implicit Provider failover, Provider schema implementation/deployment, visual editors, and final SDK signatures. | `A17`, `E3`, `P1`, `P2`, `PL1` | `BLOCKED` | — |
+| `PL3` | `engine` | **[TASK][MVP] Implement Policer: Policy Execution Initiation in StateForge Engine**<br>## Description  Implement Trigger-driven and programmatic Policy execution initiation in Rust Policer. The complete user-supplied requirements are preserved in the Engine Context file docs/policer/STATEFORGE_POLICER_IMPLEMENTATION_MILESTONES.md under “Milestone 3 — Policer: Policy Execution Initiation”; that source is normative.  ## Outcome  An enabled Policy can start from a matching accepted Provider Trigger or an Engine-facing programmatic request. Each accepted initiation creates an independent execution bound to one entry point and immutable Policy version; duplicate delivery does not duplicate a committed initiation.  ## Ownership and boundaries  Policer owns entry-point definitions, matching, programmatic initiation, execution identity/context, version and activation checks, and durable initiation decisions. SF-AOP owns Trigger reception, durable acceptance/acknowledgment, publication identity, and protocol deduplication. The embedding application owns UI, REST, authorization, and product workflows. Trigger acknowledgments do not wait for Policy completion.  ## Required behavior  - Support multiple Trigger and programmatic entry points with defined initial data; multiple entries may converge downstream. - Match accepted publications using concrete Provider instance, declared Trigger ID, and Policy rules. One publication may independently initiate multiple matching Policies/entries. Retransmission must not repeat an already committed publication-to-entry initiation and must not suppress other matches. - Programmatic initiation identifies Policy and entry point, validates inputs and activation, chooses a complete committed version, and creates a distinct execution without a synthetic Trigger. - Validate shared downstream inputs against every reachable entry point and its schema. - Persist the association among accepted publication, matching decision, and execution creation. A crash after Trigger acceptance must not lose work or duplicate committed work. Define ordering against activation/version changes without assuming global Trigger order. - Record execution identity, Policy/version, entry point, publication association where applicable, validated initial data, initial state, and scheduler availability.  ## Compatibility requirements  Preserve canonical SFP Trigger IDs, acceptance, retransmission, and deduplication and the SF-AOP Trigger Stream. Do not correlate independent publications or require Control Plane availability.  ## Acceptance criteria  Tests cover real Agent-delivered matching/nonmatching Triggers, multiple Policies/entries, duplicate retransmission, programmatic invocation and invalid inputs, activation/version races, schema availability across entries, and restart after durable acceptance without loss or duplicate initiation.  ## Out of scope  Cron/calendar services, cross-publication correlation, waiting for more Triggers, Provider Trigger implementation, Control Plane APIs/UI, and SDK packaging. | `A18`, `A21`, `E4`, `E7`, `P3`, `P4`, `PL1`, `PL2` | `BLOCKED` | — |
+| `PL4` | `engine` | **[TASK][MVP] Implement Policer: Dependency-Driven Execution Scheduling and Synchronization in StateForge Engine**<br>## Description  Implement Policer’s dependency-driven scheduler for Policy executions represented as DAGs. The complete user-supplied requirements are preserved in the Engine Context file docs/policer/STATEFORGE_POLICER_IMPLEMENTATION_MILESTONES.md under “Milestone 4 — Policer: Dependency-Driven Execution Scheduling and Synchronization”; that source is normative.  ## Outcome  Policer advances executions through sequential and concurrent paths according to selected control dependencies, synchronization, and typed data readiness, without duplicate dispatch or waits on unselected work.  ## Ownership and boundaries  Policer owns graph traversal, eligibility, control/data dependencies, branch participation, synchronization, concurrency, and dispatch coordination. SF-AOP owns invocation delivery, admission reconciliation, Operation-State synchronization, and communication recovery. Providers own execution and Provider-internal scheduling.  ## Required behavior  - Dispatch only nodes reachable from the execution entry point whose selected control paths, synchronization requirements, required inputs, and cancellation state permit execution. - Enforce sequential dependencies; schedule independent eligible siblings concurrently when resources allow. Do not require a Parallel node for ordinary concurrency. - Resolve unselected branches as skipped, not pending. Support All (default), Any, and configured Quorum success synchronization; distinguish pending, satisfied, and impossible conditions. Synchronization alone neither cancels outstanding work nor overrides required data dependencies. - Resolve typed inputs and concrete targets before committing invocation intent. Concurrent scheduler activity must not duplicate one logical node attempt; retries and iterations follow their explicit semantics. - Persist committed branch selections, synchronization decisions, and invocation creation decisions so recovery cannot silently select another path. Resource limits may delay eligible work but cannot change graph semantics.  ## Compatibility requirements  Preserve DAG and structured-scope semantics, immutable outputs, SF-AOP invocation identity, and the distinction between Any/Quorum and cancellation. Agent disconnection is not Operation failure.  ## Acceptance criteria  Rust tests cover sequential ordering, concurrent siblings, conditional selection/skips/convergence, All/Any/Quorum success and impossibility, unresolved data, resource delays, no duplicate concurrent attempts, and restart restoring committed decisions.  ## Out of scope  Provider scheduling, cluster capacity management, distributed workers, custom schedulers, unapproved multi-Engine coordination, and visual authoring. | `A18`, `A20`, `E4`, `E6`, `P4`, `P5`, `PL2`, `PL3` | `BLOCKED` | — |
+| `PL5` | `engine` | **[TASK][MVP] Implement Policer: Native Logic Components and Structured Iteration in StateForge Engine**<br>## Description  Implement the native Policer Logic model and structured iteration in Rust. The complete user-supplied requirements are preserved in docs/policer/STATEFORGE_POLICER_IMPLEMENTATION_MILESTONES.md under “Milestone 5 — Policer: Native Logic Components and Structured Iteration”; that Engine Context source is normative.  ## Outcome  Policer executes typed native Logic and structured subgraphs without arbitrary graph cycles, unrestricted executable extensions, or a second Provider-like plugin system.  ## Ownership and boundaries  Policer owns its Logic catalogue, typed inputs/outputs, internal execution, iteration scopes, and committed Logic decisions. Providers remain the extension mechanism for custom executable behavior. The embedding application owns presentation and authoring UI.  ## Required behavior  - Define each Logic component’s configuration, input/output types, execution, control-flow effects, cancellation, and recovery behavior. The initial catalogue supports typed conditional execution and structured iteration. Treat other catalogue categories as design candidates, not approved requirements. - Evaluate explicit typed conditions and resolve unselected paths as skipped. - Repeat an explicitly scoped subgraph over a collection without graph cycles. Give every iteration distinct identity, data, node state, and Operation invocations; define progression, scope closure, supported sequential/concurrent behavior, output export, limits, termination, and failure propagation. - Cancellation prevents new iterations/attempts and stops internal progression while outstanding Provider Operations follow PL7 semantics. Committed iteration outputs remain immutable. - Restore committed Logic decisions and existing iteration scopes after restart; recover temporal deadlines only for temporal Logic in the approved catalogue. - Do not load third-party executable Logic plugins. Custom functionality uses Provider Operations.  ## Compatibility requirements  Use the typed Execution Context and scheduler; preserve DAG semantics and scope isolation. Logic must not bypass SF-AOP for Provider work. Committed outputs and decisions remain stable through recovery.  ## Acceptance criteria  Rust tests/documentation cover the initial catalogue and types, invalid configuration/bindings, conditional path selection/skips, multi-item iteration and identity isolation, cancellation, recovery without duplicate scopes, rejection of arbitrary cycles, and the Provider boundary for custom code.  ## Out of scope  Arbitrary user code in Policer, third-party Logic plugins, a complete future catalogue, Provider SDKs, visual editors, and a general-purpose language runtime. | `PL2`, `PL4` | `BLOCKED` | — |
+| `PL6` | `engine` | **[TASK][MVP] Implement Policer: Policy-Defined Failure Handling, Retries and Failover in StateForge Engine**<br>## Description  Implement Policy-defined failure paths, execution retries, explicit failover, and compensation in Policer. Full requirements are preserved in docs/policer/STATEFORGE_POLICER_IMPLEMENTATION_MILESTONES.md under “Milestone 6 — Policer: Policy-Defined Failure Handling, Retries and Failover”; that Engine Context source is normative.  ## Outcome  Policies handle definitive outcomes without fabricating failures, duplicating work, silently changing Provider targets, or confusing protocol recovery with new execution intent.  ## Ownership and boundaries  Policer owns outcome-dependent edges, retry policy/attempt state, explicit failover and compensation, and Policy-level interpretation. SF-AOP owns admission coordination, retransmission/reconciliation, Operation-State synchronization, and existing-invocation recovery. Providers report actual outcomes and effects.  ## Required behavior  - Support success/failure/outcome-dependent edges without requiring a Decision node for ordinary outcomes. Distinguish success, definitive failure/rejection, uncertain admission/execution, unresolved state, expired deadline, and unresolved cancellation. - Protocol retry/reconciliation preserves the original invocation ID, target, immutable request, and execution association; it is not an execution retry. - A Policy-authorized execution retry is a new invocation with finite attempt limits, explicit eligibility, delay/backoff, and retained outcomes. Uncertainty alone never authorizes a retry. - Failover and compensation are explicit Policy paths and create distinct invocations. Never silently substitute a Provider, assume reversibility, or generate rollback. Preserve original failed outcomes even when a later path succeeds. - Deadline expiration does not prove remote work stopped. Persist committed retry decisions, counts, prior attempts, deadlines, and cancellation effects; recovery must not reset limits or start a retry that cancellation suppressed.  ## Compatibility requirements  Preserve canonical SFP/SF-AOP admission, lifecycle, and recovery semantics. Agent disconnection and deadline expiry do not fabricate Operation failure/termination. Target changes require new execution intent.  ## Acceptance criteria  Tests cover outcome edges, retry eligibility and maximum attempts, unique retry IDs, uncertain admission reconciliation, Agent loss, explicit failover/compensation, immutable original target/outcome, pending retry recovery, and cancellation suppressing retries.  ## Out of scope  Universal retries, implicit Provider substitution, automatic rollback, Provider-specific recovery, forced termination beyond canonical SFP, product incident management, and wire-contract changes. | `A18`, `A19`, `A20`, `E4`, `E5`, `E6`, `P4`, `P5`, `P8`, `PL4`, `PL5` | `BLOCKED` | — |
+| `PL7` | `engine` | **[TASK][MVP] Implement Policer: Execution Lifecycle, Completion, Cancellation and Observability in StateForge Engine**<br>## Description  Implement Policer execution lifecycle, completion, whole-execution cancellation, and observability. Full requirements are preserved in docs/policer/STATEFORGE_POLICER_IMPLEMENTATION_MILESTONES.md under “Milestone 7 — Policer: Execution Lifecycle, Completion, Cancellation and Observability”; that Engine Context source is normative.  ## Outcome  Embedding applications can observe and cancel an execution consistently. Policer retains responsibility for all initiated work, prevents premature completion, and preserves authoritative Operation outcomes. Detached work is unsupported.  ## Ownership and boundaries  Policer owns execution and node states, overall outcomes, outstanding-branch behavior, cancellation intent, execution history, and interpretation of Operation outcomes. SF-AOP delivers and reconciles Operation cancellation/state. Providers own actual outcomes and cancellation support. The embedding application owns presentation and authorization.  ## Required behavior  - Define an explicit lifecycle with accepted, progressing/waiting, failure-responsibility, cancelling, and terminal states. Public identifiers and detailed transitions are implementation design; terminal Policy outcomes are immutable. - Determine overall outcomes from declared Policy behavior, not counts or capability names. Preserve recovered versus unhandled failures. - Support Continue as the default for outstanding branches. Explicit Cancel stops new work in affected branches and requests cancellation of dispatched Operations; both modes retain responsibility until required outcomes resolve. Any/Quorum does not itself cancel. - Durably accept whole-execution cancellation; stop dispatch, retries, iterations, and normal Logic progression; reconcile uncertain admission; observe outstanding work. Cancellation does not roll back completed effects. - Do not report terminal completion while an Operation is unresolved. An accepted cancellation request, unsupported disposition, disconnect, or lost transport is not an authoritative terminal outcome. - Expose Engine-facing history/state including Policy/version, entry point, lifecycle and node states, invocation/retry outcomes, branch/synchronization decisions, iteration scopes, committed outputs, cancellation, timing, and transitions.  ## Compatibility requirements  Preserve SFP/SF-AOP lifecycle and cancellation semantics, Continue default, no detachment, no implicit rollback, and execution independence from the Control Plane.  ## Acceptance criteria  Tests cover success, unhandled/recovered failures, Continue/Cancel behavior, unresolved and unsupported cancellation, no detached work, cancellation across retries/iterations/restart, nonterminal responsibility on disconnect, observable history, and immutable terminal outcomes/version references.  ## Out of scope  Detached execution, administrative abandonment, automatic rollback, Provider cancellation implementation, forced termination, Control Plane visualization/permissions, and final SDK signatures. | `A18`, `A19`, `A20`, `E4`, `E5`, `E6`, `P4`, `P5`, `P8`, `PL3`, `PL4`, `PL5`, `PL6` | `BLOCKED` | — |
+| `PL8` | `engine` | **[TASK][MVP] Implement Policer: Durable Execution Recovery and Crash Consistency in StateForge Engine**<br>## Description  Implement automatic Policer recovery and crash consistency with Engine-side SF-AOP. Full requirements are preserved in docs/policer/STATEFORGE_POLICER_IMPLEMENTATION_MILESTONES.md under “Milestone 8 — Policer: Durable Execution Recovery and Crash Consistency”; that Engine Context source is normative.  ## Outcome  On restart, Engine restores and resumes nonterminal executions without replaying committed work or creating duplicate external effects. Policy versions, decisions, outputs, invocation identities, retry/iteration state, and cancellation intent remain intact.  ## Ownership and boundaries  Policer owns execution restoration, graph decisions, scheduling eligibility, retries, iterations, and cancellation recovery. Engine persistence owns storage and durability mechanisms. SF-AOP owns Agent/session recovery, invocation reconciliation, Operation-State sync, cancellation delivery, and durable Trigger receipt. Agent owns SFP-side recovery. Policer must not bypass Agent to inspect Providers.  The Database Integration specification and DPT milestone are not yet available. PL8 must remain blocked until the specification is approved and its actual milestone ID is added as a prerequisite. This step does not select database technology, schema, or migration design.  ## Required behavior  - Persist enough state to restore execution/version/entry point, Trigger association and initial data, outputs and node states, invocation IDs/targets/requests, branch/sync decisions, iteration scopes, retries/deadlines, cancellation, outstanding responsibility, and terminal history. - Commit invocation intent and execution ownership durably before external dispatch. Coordinate Policer/SF-AOP state so crashes cannot lose ownership or authorize a second invocation. - Recover pre-dispatch and uncertain-dispatch intents using the same invocation identity/request/target; reconcile through SF-AOP. Never treat missing admission evidence as permission for a new attempt. - Restore committed dynamic selection, branches, joins, retries, iterations, outputs, and cancellation before scheduling. Process accepted Trigger publications without loss or duplicate committed initiation. - Automatically resume nonterminal executions at Engine initialization; an unavailable Agent must not prevent unrelated eligible work. Preserve terminal records unchanged.  ## Compatibility requirements  Honor SFP/SF-AOP identity, admission, cancellation, inventory, Trigger, and Operation-State guarantees. Preserve original Policy version and remote outcomes. Do not require Control Plane recovery.  ## Acceptance criteria  Fault-injection and end-to-end tests cover crashes before/after intent, dispatch, admission, output, Trigger processing, synchronization, retry, iteration, and cancellation commits; restore work with real Engine/Agent implementations and an actual Provider; prove no duplicate external execution, no lost accepted Trigger, unrelated work progresses, and terminal history is unchanged.  ## Out of scope  Database technology/schema/migrations, provisioning, multi-Engine coordination unless separately approved, Agent recovery implementation, infrastructure backup/DR, and Control Plane recovery interfaces. | `A15`, `A16`, `A17`, `A18`, `A19`, `A20`, `A21`, `A22`, `A23`, `E1`, `E2`, `E3`, `E4`, `E5`, `E6`, `E7`, `E8`, `E9`, `P1`, `P3`, `P4`, `P5`, `P8`, `PL1`, `PL2`, `PL3`, `PL4`, `PL5`, `PL6`, `PL7` | `BLOCKED` | — |
 
 ## Milestone context contracts
 
@@ -12641,6 +14355,373 @@ _No implementation context has been declared yet._
 - **integration** · `provider` · `Installed-process Agent-to-Provider scenario` — Run the current Agent against built Provider Python backed by the built Rust Runtime; assert disconnect/reconnect; stale session/generation fencing; retained/lost operation state; trigger replay; uncertain admission without automatic redispatch end to end.
 - **command** · `provider` · `Build/install runtime and Provider Python artifacts; run relevant tests, lint, typing and packaging checks` — Verify the exact installed artifacts pass and no Python protocol-runtime fallback is used.
 
+### `O1` — [TASK][MVP] Define the SF-AOP Agent Enrollment and Initial Credential Issuance Contract
+
+_No implementation context has been declared yet._
+
+#### Verification contract
+
+- **test** · `sf-aop` · `Run canonical SF-AOP contract validation, configured lint/generation checks, and procedure conformance tests for Agent Enrollment and Initial Credential Issuance.` — Prove the versioned wire shape, validation, compatibility, and fixtures are authoritative in stateforge-aop.
+
+### `E1` — [TASK][MVP] Implement Agent Enrollment and Initial Credential Issuance in StateForge Engine
+
+_No implementation context has been declared yet._
+
+#### Verification contract
+
+- **test** · `engine` · `Run Rust unit, state-transition, concurrency, persistence, and canonical-contract tests for Agent Enrollment and Initial Credential Issuance.` — Prove Engine-owned behavior without duplicating protocol semantics or relying on Agent implementation changes.
+
+### `A15` — [TASK][MVP] Implement the Agent Side of Agent Enrollment and Initial Credential Issuance
+
+_No implementation context has been declared yet._
+
+#### Verification contract
+
+- **integration** · `agent` · `Run separate real Engine and Agent processes over SF-AOP for Agent Enrollment and Initial Credential Issuance, with the real SFP Provider path where required.` — Prove the paired runtime behavior against canonical conformance fixtures; simulated peers do not substitute for end-to-end evidence.
+
+### `O2` — [TASK][MVP] Define the SF-AOP Session Establishment Contract
+
+_No implementation context has been declared yet._
+
+#### Verification contract
+
+- **test** · `sf-aop` · `Run canonical SF-AOP contract validation, configured lint/generation checks, and procedure conformance tests for Session Establishment.` — Prove the versioned wire shape, validation, compatibility, and fixtures are authoritative in stateforge-aop.
+
+### `E2` — [TASK][MVP] Implement Session Establishment in StateForge Engine
+
+_No implementation context has been declared yet._
+
+#### Verification contract
+
+- **test** · `engine` · `Run Rust unit, state-transition, concurrency, persistence, and canonical-contract tests for Session Establishment.` — Prove Engine-owned behavior without duplicating protocol semantics or relying on Agent implementation changes.
+
+### `A16` — [TASK][MVP] Implement the Agent Side of Session Establishment
+
+_No implementation context has been declared yet._
+
+#### Verification contract
+
+- **integration** · `agent` · `Run separate real Engine and Agent processes over SF-AOP for Session Establishment, with the real SFP Provider path where required.` — Prove the paired runtime behavior against canonical conformance fixtures; simulated peers do not substitute for end-to-end evidence.
+
+### `O3` — [TASK][MVP] Define the SF-AOP Provider Discovery and Inventory Synchronization Contract
+
+_No implementation context has been declared yet._
+
+#### Verification contract
+
+- **test** · `sf-aop` · `Run canonical SF-AOP contract validation, configured lint/generation checks, and procedure conformance tests for Provider Discovery and Inventory Synchronization.` — Prove the versioned wire shape, validation, compatibility, and fixtures are authoritative in stateforge-aop.
+
+### `E3` — [TASK][MVP] Implement Provider Discovery and Inventory Synchronization in StateForge Engine
+
+_No implementation context has been declared yet._
+
+#### Verification contract
+
+- **test** · `engine` · `Run Rust unit, state-transition, concurrency, persistence, and canonical-contract tests for Provider Discovery and Inventory Synchronization.` — Prove Engine-owned behavior without duplicating protocol semantics or relying on Agent implementation changes.
+
+### `A17` — [TASK][MVP] Implement the Agent Side of Provider Discovery and Inventory Synchronization
+
+_No implementation context has been declared yet._
+
+#### Verification contract
+
+- **integration** · `agent` · `Run separate real Engine and Agent processes over SF-AOP for Provider Discovery and Inventory Synchronization, with the real SFP Provider path where required.` — Prove the paired runtime behavior against canonical conformance fixtures; simulated peers do not substitute for end-to-end evidence.
+
+### `O4` — [TASK][MVP] Define the SF-AOP Operation Dispatch and Admission Contract
+
+_No implementation context has been declared yet._
+
+#### Verification contract
+
+- **test** · `sf-aop` · `Run canonical SF-AOP contract validation, configured lint/generation checks, and procedure conformance tests for Operation Dispatch and Admission.` — Prove the versioned wire shape, validation, compatibility, and fixtures are authoritative in stateforge-aop.
+
+### `E4` — [TASK][MVP] Implement Operation Dispatch and Admission in StateForge Engine
+
+_No implementation context has been declared yet._
+
+#### Verification contract
+
+- **test** · `engine` · `Run Rust unit, state-transition, concurrency, persistence, and canonical-contract tests for Operation Dispatch and Admission.` — Prove Engine-owned behavior without duplicating protocol semantics or relying on Agent implementation changes.
+
+### `A18` — [TASK][MVP] Implement the Agent Side of Operation Dispatch and Admission
+
+_No implementation context has been declared yet._
+
+#### Verification contract
+
+- **integration** · `agent` · `Run separate real Engine and Agent processes over SF-AOP for Operation Dispatch and Admission, with the real SFP Provider path where required.` — Prove the paired runtime behavior against canonical conformance fixtures; simulated peers do not substitute for end-to-end evidence.
+
+### `O5` — [TASK][MVP] Define the SF-AOP Operation Cancellation Contract
+
+_No implementation context has been declared yet._
+
+#### Verification contract
+
+- **test** · `sf-aop` · `Run canonical SF-AOP contract validation, configured lint/generation checks, and procedure conformance tests for Operation Cancellation.` — Prove the versioned wire shape, validation, compatibility, and fixtures are authoritative in stateforge-aop.
+
+### `E5` — [TASK][MVP] Implement Operation Cancellation in StateForge Engine
+
+_No implementation context has been declared yet._
+
+#### Verification contract
+
+- **test** · `engine` · `Run Rust unit, state-transition, concurrency, persistence, and canonical-contract tests for Operation Cancellation.` — Prove Engine-owned behavior without duplicating protocol semantics or relying on Agent implementation changes.
+
+### `A19` — [TASK][MVP] Implement the Agent Side of Operation Cancellation
+
+_No implementation context has been declared yet._
+
+#### Verification contract
+
+- **integration** · `agent` · `Run separate real Engine and Agent processes over SF-AOP for Operation Cancellation, with the real SFP Provider path where required.` — Prove the paired runtime behavior against canonical conformance fixtures; simulated peers do not substitute for end-to-end evidence.
+
+### `O6` — [TASK][MVP] Define the SF-AOP Operation State Synchronization Contract
+
+_No implementation context has been declared yet._
+
+#### Verification contract
+
+- **test** · `sf-aop` · `Run canonical SF-AOP contract validation, configured lint/generation checks, and procedure conformance tests for Operation State Synchronization.` — Prove the versioned wire shape, validation, compatibility, and fixtures are authoritative in stateforge-aop.
+
+### `E6` — [TASK][MVP] Implement Operation State Synchronization in StateForge Engine
+
+_No implementation context has been declared yet._
+
+#### Verification contract
+
+- **test** · `engine` · `Run Rust unit, state-transition, concurrency, persistence, and canonical-contract tests for Operation State Synchronization.` — Prove Engine-owned behavior without duplicating protocol semantics or relying on Agent implementation changes.
+
+### `A20` — [TASK][MVP] Implement the Agent Side of Operation State Synchronization
+
+_No implementation context has been declared yet._
+
+#### Verification contract
+
+- **integration** · `agent` · `Run separate real Engine and Agent processes over SF-AOP for Operation State Synchronization, with the real SFP Provider path where required.` — Prove the paired runtime behavior against canonical conformance fixtures; simulated peers do not substitute for end-to-end evidence.
+
+### `O7` — [TASK][MVP] Define the SF-AOP Trigger Publication and Delivery Contract
+
+_No implementation context has been declared yet._
+
+#### Verification contract
+
+- **test** · `sf-aop` · `Run canonical SF-AOP contract validation, configured lint/generation checks, and procedure conformance tests for Trigger Publication and Delivery.` — Prove the versioned wire shape, validation, compatibility, and fixtures are authoritative in stateforge-aop.
+
+### `E7` — [TASK][MVP] Implement Trigger Publication and Delivery in StateForge Engine
+
+_No implementation context has been declared yet._
+
+#### Verification contract
+
+- **test** · `engine` · `Run Rust unit, state-transition, concurrency, persistence, and canonical-contract tests for Trigger Publication and Delivery.` — Prove Engine-owned behavior without duplicating protocol semantics or relying on Agent implementation changes.
+
+### `A21` — [TASK][MVP] Implement the Agent Side of Trigger Publication and Delivery
+
+_No implementation context has been declared yet._
+
+#### Verification contract
+
+- **integration** · `agent` · `Run separate real Engine and Agent processes over SF-AOP for Trigger Publication and Delivery, with the real SFP Provider path where required.` — Prove the paired runtime behavior against canonical conformance fixtures; simulated peers do not substitute for end-to-end evidence.
+
+### `O8` — [TASK][MVP] Define the SF-AOP Agent Credential Lifecycle Contract
+
+_No implementation context has been declared yet._
+
+#### Verification contract
+
+- **test** · `sf-aop` · `Run canonical SF-AOP contract validation, configured lint/generation checks, and procedure conformance tests for Agent Credential Lifecycle.` — Prove the versioned wire shape, validation, compatibility, and fixtures are authoritative in stateforge-aop.
+
+### `E8` — [TASK][MVP] Implement Agent Credential Lifecycle in StateForge Engine
+
+_No implementation context has been declared yet._
+
+#### Verification contract
+
+- **test** · `engine` · `Run Rust unit, state-transition, concurrency, persistence, and canonical-contract tests for Agent Credential Lifecycle.` — Prove Engine-owned behavior without duplicating protocol semantics or relying on Agent implementation changes.
+
+### `A22` — [TASK][MVP] Implement the Agent Side of Agent Credential Lifecycle
+
+_No implementation context has been declared yet._
+
+#### Verification contract
+
+- **integration** · `agent` · `Run separate real Engine and Agent processes over SF-AOP for Agent Credential Lifecycle, with the real SFP Provider path where required.` — Prove the paired runtime behavior against canonical conformance fixtures; simulated peers do not substitute for end-to-end evidence.
+
+### `O9` — [TASK][MVP] Define the SF-AOP Agent Revocation Contract
+
+_No implementation context has been declared yet._
+
+#### Verification contract
+
+- **test** · `sf-aop` · `Run canonical SF-AOP contract validation, configured lint/generation checks, and procedure conformance tests for Agent Revocation.` — Prove the versioned wire shape, validation, compatibility, and fixtures are authoritative in stateforge-aop.
+
+### `E9` — [TASK][MVP] Implement Agent Revocation in StateForge Engine
+
+_No implementation context has been declared yet._
+
+#### Verification contract
+
+- **test** · `engine` · `Run Rust unit, state-transition, concurrency, persistence, and canonical-contract tests for Agent Revocation.` — Prove Engine-owned behavior without duplicating protocol semantics or relying on Agent implementation changes.
+
+### `A23` — [TASK][MVP] Implement the Agent Side of Agent Revocation
+
+_No implementation context has been declared yet._
+
+#### Verification contract
+
+- **integration** · `agent` · `Run separate real Engine and Agent processes over SF-AOP for Agent Revocation, with the real SFP Provider path where required.` — Prove the paired runtime behavior against canonical conformance fixtures; simulated peers do not substitute for end-to-end evidence.
+
+### `PL1` — [TASK][MVP] Implement Policer: Executable Policy Model and Lifecycle Management in StateForge Engine
+
+#### Required context and protected behavior
+
+| Repository path | Role | Authority | Required | Why |
+| --- | --- | --- | --- | --- |
+| `engine/docs/policer/STATEFORGE_POLICER_IMPLEMENTATION_MILESTONES.md` | `must_understand` | `canonical` | Yes | Complete user-supplied Policer milestone text retained verbatim; use the corresponding numbered milestone as the full acceptance and boundary specification. |
+| `agent/.agents/skills/stateforge-dpt-milestone` | `must_understand` | `canonical` | Yes | Apply the DPT implementation workflow and preserve prerequisite and cross-repository ownership boundaries. |
+| `protocol/docs/v0.1.0/reference/responsibility-boundaries.md` | `must_understand` | `canonical` | Yes | Keep Engine Policy execution separate from SFP contract ownership, Agent behavior, Provider execution, and Control Plane product abstractions. |
+| `protocol/proto/stateforge_protocol/sfp/manifest/v1/manifest.proto` | `must_verify` | `compatibility` | Yes | Preserve canonical concrete Provider capability identifiers and Manifest schema semantics. |
+
+#### Verification contract
+
+- **test** · `engine` · `Rust tests reject malformed DAGs, arbitrary cycles, invalid entry points, dangling references, and statically invalid bindings while accepting sequential, concurrent, convergent, and structured-iteration definitions.` — Prove registration validation and graph representation behavior.
+- **test** · `engine` · `Rust tests cover stable Policy identity, immutable versions, atomic publication versus execution initiation, pinned versions, rollback, enable/disable, archive, retention, and concurrent races.` — Prove lifecycle changes do not mutate accepted executions or historical versions.
+
+### `PL2` — [TASK][MVP] Implement Policer: Concrete Capability Binding and Typed Execution Context in StateForge Engine
+
+#### Required context and protected behavior
+
+| Repository path | Role | Authority | Required | Why |
+| --- | --- | --- | --- | --- |
+| `engine/docs/policer/STATEFORGE_POLICER_IMPLEMENTATION_MILESTONES.md` | `must_understand` | `canonical` | Yes | Complete user-supplied Policer milestone text retained verbatim; use the corresponding numbered milestone as the full acceptance and boundary specification. |
+| `agent/.agents/skills/stateforge-dpt-milestone` | `must_understand` | `canonical` | Yes | Apply the DPT implementation workflow and preserve prerequisite and cross-repository ownership boundaries. |
+| `protocol/docs/v0.1.0/reference/responsibility-boundaries.md` | `must_understand` | `canonical` | Yes | Keep Engine Policy execution separate from SFP contract ownership, Agent behavior, Provider execution, and Control Plane product abstractions. |
+| `protocol/proto/stateforge_protocol/sfp/manifest/v1/manifest.proto` | `must_verify` | `compatibility` | Yes | Use the canonical versioned SFP Manifest wire shape for concrete capabilities and schemas. |
+| `protocol/src/stateforge_protocol/sfp/manifest/v1/validation.py` | `must_verify` | `compatibility` | Yes | Use canonical Manifest validation and schema semantics; do not copy or redefine them. |
+| `agent/src/stateforge_agent/_sfp/_services/manifest` | `must_understand` | `compatibility` | Yes | Preserve current Agent-side Manifest consumption and Provider identity behavior. |
+
+#### Verification contract
+
+- **test** · `engine` · `Tests cover static Provider binding, dynamic selection, missing and ambiguous candidates, concrete capability resolution, schema compatibility, and no silent substitution.` — Prove capability resolution chooses a concrete Provider and preserves target immutability.
+- **test** · `engine` · `Tests cover explicit literal/input/trigger/output bindings, immutable outputs, scope isolation, runtime schema validation, pending versus unavailable data, and skipped branches.` — Prove typed execution data is isolated and dispatch waits for required values.
+- **test** · `engine` · `Tests interrupt communication after invocation creation and verify retries retain the original invocation identity, target, and immutable request.` — Prove Policer delegates protocol recovery without mutating invocation intent.
+
+### `PL3` — [TASK][MVP] Implement Policer: Policy Execution Initiation in StateForge Engine
+
+#### Required context and protected behavior
+
+| Repository path | Role | Authority | Required | Why |
+| --- | --- | --- | --- | --- |
+| `engine/docs/policer/STATEFORGE_POLICER_IMPLEMENTATION_MILESTONES.md` | `must_understand` | `canonical` | Yes | Complete user-supplied Policer milestone text retained verbatim; use the corresponding numbered milestone as the full acceptance and boundary specification. |
+| `agent/.agents/skills/stateforge-dpt-milestone` | `must_understand` | `canonical` | Yes | Apply the DPT implementation workflow and preserve prerequisite and cross-repository ownership boundaries. |
+| `protocol/docs/v0.1.0/reference/responsibility-boundaries.md` | `must_understand` | `canonical` | Yes | Keep Engine Policy execution separate from SFP contract ownership, Agent behavior, Provider execution, and Control Plane product abstractions. |
+| `protocol/docs/v0.1.0/procedures/triggers.md` | `must_understand` | `compatibility` | Yes | Preserve SFP Trigger identity, acceptance, retransmission, and deduplication guarantees. |
+| `protocol/src/stateforge_protocol/sfp/trigger_publication` | `must_verify` | `compatibility` | Yes | Use the canonical versioned Trigger publication contract. |
+| `agent/src/stateforge_agent/_sfp/_services/trigger_publication` | `must_verify` | `compatibility` | Yes | Preserve current Agent Trigger publication acceptance and delivery behavior. |
+
+#### Verification contract
+
+- **test** · `engine` · `Tests cover matching and nonmatching real Agent-delivered Trigger publications, multiple matching Policies, independent entry points, and retransmission without duplicate initiation.` — Prove Trigger deduplication is associated with each committed matching entry point.
+- **test** · `engine` · `Tests cover programmatic invocation, entry point selection, input validation, activation checks, and immutable Policy version selection.` — Prove initiation works without fabricating a Provider Trigger or requiring the Control Plane.
+- **test** · `engine` · `Fault-injection tests interrupt processing after durable Trigger acceptance and during execution creation, then recover without silently losing or duplicating committed work.` — Prove acceptance and downstream initiation have a crash-safe processing boundary.
+
+### `PL4` — [TASK][MVP] Implement Policer: Dependency-Driven Execution Scheduling and Synchronization in StateForge Engine
+
+#### Required context and protected behavior
+
+| Repository path | Role | Authority | Required | Why |
+| --- | --- | --- | --- | --- |
+| `engine/docs/policer/STATEFORGE_POLICER_IMPLEMENTATION_MILESTONES.md` | `must_understand` | `canonical` | Yes | Complete user-supplied Policer milestone text retained verbatim; use the corresponding numbered milestone as the full acceptance and boundary specification. |
+| `agent/.agents/skills/stateforge-dpt-milestone` | `must_understand` | `canonical` | Yes | Apply the DPT implementation workflow and preserve prerequisite and cross-repository ownership boundaries. |
+| `protocol/docs/v0.1.0/reference/responsibility-boundaries.md` | `must_understand` | `canonical` | Yes | Keep Engine Policy execution separate from SFP contract ownership, Agent behavior, Provider execution, and Control Plane product abstractions. |
+| `protocol/src/stateforge_protocol/sfp/operation_admission` | `must_verify` | `compatibility` | Yes | Preserve canonical Operation admission identity and disposition behavior. |
+| `protocol/src/stateforge_protocol/sfp/operation_lifecycle` | `must_verify` | `compatibility` | Yes | Preserve canonical Operation progress, result, and cancellation state semantics. |
+| `agent/src/stateforge_agent/_sfp/_services/operation_admission` | `must_understand` | `compatibility` | Yes | Preserve current Agent admission coordination behavior. |
+| `agent/src/stateforge_agent/_sfp/_services/operation_lifecycle` | `must_understand` | `compatibility` | Yes | Preserve current Agent operation-state synchronization behavior. |
+
+#### Verification contract
+
+- **test** · `engine` · `Tests cover sequential ordering, concurrent independent nodes, selected and skipped branches, convergence, and resource-limit delays without semantic changes.` — Prove scheduling is dependency-driven and does not dispatch unreachable work.
+- **test** · `engine` · `Tests cover All, Any, and Quorum with success, failure, pending, unselected, and impossible participation states; data dependencies still gate dispatch.` — Prove synchronization and data readiness remain distinct.
+- **test** · `engine` · `Tests cover concurrent dispatch coordination and Engine restart after committed branch/synchronization decisions without duplicate invocations or reselection.` — Prove committed scheduler decisions are durable.
+
+### `PL5` — [TASK][MVP] Implement Policer: Native Logic Components and Structured Iteration in StateForge Engine
+
+#### Required context and protected behavior
+
+| Repository path | Role | Authority | Required | Why |
+| --- | --- | --- | --- | --- |
+| `engine/docs/policer/STATEFORGE_POLICER_IMPLEMENTATION_MILESTONES.md` | `must_understand` | `canonical` | Yes | Complete user-supplied Policer milestone text retained verbatim; use the corresponding numbered milestone as the full acceptance and boundary specification. |
+| `agent/.agents/skills/stateforge-dpt-milestone` | `must_understand` | `canonical` | Yes | Apply the DPT implementation workflow and preserve prerequisite and cross-repository ownership boundaries. |
+| `protocol/docs/v0.1.0/reference/responsibility-boundaries.md` | `must_understand` | `canonical` | Yes | Keep Engine Policy execution separate from SFP contract ownership, Agent behavior, Provider execution, and Control Plane product abstractions. |
+
+#### Verification contract
+
+- **test** · `engine` · `Document and test the initial native Logic catalogue, typed interfaces, configuration validation, and rejection of unsupported arbitrary executable extensions.` — Prove Logic stays a bounded Engine-managed execution primitive.
+- **test** · `engine` · `Tests cover typed conditional path selection, skipped paths, three-item structured iteration, distinct scopes, isolated outputs, and prohibited arbitrary graph cycles.` — Prove structured iteration does not require arbitrary graph cycles.
+- **test** · `engine` · `Tests cancel active iteration and restart during iteration, verifying no new scopes begin and committed scopes/outputs are restored without duplicate work.` — Prove Logic decisions integrate with scheduling, cancellation, and recovery.
+
+### `PL6` — [TASK][MVP] Implement Policer: Policy-Defined Failure Handling, Retries and Failover in StateForge Engine
+
+#### Required context and protected behavior
+
+| Repository path | Role | Authority | Required | Why |
+| --- | --- | --- | --- | --- |
+| `engine/docs/policer/STATEFORGE_POLICER_IMPLEMENTATION_MILESTONES.md` | `must_understand` | `canonical` | Yes | Complete user-supplied Policer milestone text retained verbatim; use the corresponding numbered milestone as the full acceptance and boundary specification. |
+| `agent/.agents/skills/stateforge-dpt-milestone` | `must_understand` | `canonical` | Yes | Apply the DPT implementation workflow and preserve prerequisite and cross-repository ownership boundaries. |
+| `protocol/docs/v0.1.0/reference/responsibility-boundaries.md` | `must_understand` | `canonical` | Yes | Keep Engine Policy execution separate from SFP contract ownership, Agent behavior, Provider execution, and Control Plane product abstractions. |
+| `protocol/docs/v0.1.0/procedures/operation-admission.md` | `must_understand` | `compatibility` | Yes | Preserve admission uncertainty and operation identity semantics. |
+| `protocol/docs/v0.1.0/procedures/progress-results-cancellation.md` | `must_understand` | `compatibility` | Yes | Preserve authoritative outcomes, cancellation dispositions, and terminal result semantics. |
+| `protocol/docs/v0.1.0/procedures/disconnection-recovery.md` | `must_understand` | `compatibility` | Yes | Reconcile uncertain invocations rather than creating new execution intent. |
+| `agent/src/stateforge_agent/_sfp/_services/operation_admission` | `must_verify` | `compatibility` | Yes | Preserve current Agent admission and reconciliation behavior. |
+| `agent/src/stateforge_agent/_sfp/_services/operation_lifecycle` | `must_verify` | `compatibility` | Yes | Preserve authoritative Agent operation outcomes and cancellation state. |
+
+#### Verification contract
+
+- **test** · `engine` · `Tests cover outcome-dependent edges, explicit retry eligibility, finite attempts, distinct IDs for genuine retries, and no new attempt for uncertain admission or execution state.` — Prove execution recovery is separate from protocol reconciliation.
+- **test** · `engine` · `Tests cover explicit failover and compensation as new invocations, unchanged original target/outcome, and no implicit Provider substitution or rollback.` — Prove additional external intent exists only when configured by the Policy.
+- **test** · `engine` · `Tests restart with pending delay, retry count, deadline, or cancellation and verify limits and committed decisions are preserved.` — Prove restart cannot reset retry state or introduce another attempt.
+
+### `PL7` — [TASK][MVP] Implement Policer: Execution Lifecycle, Completion, Cancellation and Observability in StateForge Engine
+
+#### Required context and protected behavior
+
+| Repository path | Role | Authority | Required | Why |
+| --- | --- | --- | --- | --- |
+| `engine/docs/policer/STATEFORGE_POLICER_IMPLEMENTATION_MILESTONES.md` | `must_understand` | `canonical` | Yes | Complete user-supplied Policer milestone text retained verbatim; use the corresponding numbered milestone as the full acceptance and boundary specification. |
+| `agent/.agents/skills/stateforge-dpt-milestone` | `must_understand` | `canonical` | Yes | Apply the DPT implementation workflow and preserve prerequisite and cross-repository ownership boundaries. |
+| `protocol/docs/v0.1.0/reference/responsibility-boundaries.md` | `must_understand` | `canonical` | Yes | Keep Engine Policy execution separate from SFP contract ownership, Agent behavior, Provider execution, and Control Plane product abstractions. |
+| `protocol/docs/v0.1.0/procedures/progress-results-cancellation.md` | `must_understand` | `compatibility` | Yes | Use canonical SFP Operation outcomes and distinguish cancellation disposition from terminal state. |
+| `protocol/docs/v0.1.0/procedures/disconnection-recovery.md` | `must_understand` | `compatibility` | Yes | Preserve unresolved remote responsibility across disconnect and recovery. |
+| `agent/src/stateforge_agent/_sfp/_services/operation_lifecycle` | `must_verify` | `compatibility` | Yes | Preserve current Agent operation outcome and cancellation behavior. |
+
+#### Verification contract
+
+- **test** · `engine` · `Tests cover success, unhandled failure, explicitly recovered failure, immutable terminal outcomes, and no terminal completion while Operation responsibilities remain unresolved.` — Prove Policy outcomes follow declared behavior rather than success/failure counts.
+- **test** · `engine` · `Tests cover Continue and Cancel behavior, outstanding Operations, unsupported or nonterminal cancellation dispositions, and suppression of later work/retries/iterations.` — Prove cancellation never fabricates a remote terminal outcome or detaches work.
+- **test** · `engine` · `Tests retrieve execution history with version, entry point, node/attempt state, outputs, branch decisions, iteration identity, and cancellation progress; restart preserves it.` — Prove embedding applications can observe lifecycle without reconstructing Policer decisions.
+
+### `PL8` — [TASK][MVP] Implement Policer: Durable Execution Recovery and Crash Consistency in StateForge Engine
+
+#### Required context and protected behavior
+
+| Repository path | Role | Authority | Required | Why |
+| --- | --- | --- | --- | --- |
+| `engine/docs/policer/STATEFORGE_POLICER_IMPLEMENTATION_MILESTONES.md` | `must_understand` | `canonical` | Yes | Complete user-supplied Policer milestone text retained verbatim; use the corresponding numbered milestone as the full acceptance and boundary specification. |
+| `agent/.agents/skills/stateforge-dpt-milestone` | `must_understand` | `canonical` | Yes | Apply the DPT implementation workflow and preserve prerequisite and cross-repository ownership boundaries. |
+| `protocol/docs/v0.1.0/reference/responsibility-boundaries.md` | `must_understand` | `canonical` | Yes | Keep Engine Policy execution separate from SFP contract ownership, Agent behavior, Provider execution, and Control Plane product abstractions. |
+| `protocol/docs/v0.1.0/procedures/disconnection-recovery.md` | `must_understand` | `compatibility` | Yes | Preserve canonical SFP reconnect, state reconciliation, and identity guarantees. |
+| `protocol/src/stateforge_protocol/sfp/recovery.py` | `must_verify` | `compatibility` | Yes | Use canonical recovery helpers and semantics instead of a copied validator. |
+| `agent/src/stateforge_agent/_journal/sqlite` | `must_understand` | `compatibility` | Yes | Understand the Agent's durable journal and recovery state for interoperability. |
+| `agent/.github/actions/rpm/test-installed/recovery` | `must_verify` | `compatibility` | Yes | Exercise recovery against the actual installed Agent runtime. |
+
+#### Verification contract
+
+- **test** · `engine` · `Fault injection covers before and after invocation intent, dispatch, admission, outputs, branch/sync decisions, Trigger processing, retry deadlines, iteration progression, and cancellation intent.` — Prove the scheduler restores committed state and does not repeat external work.
+- **test** · `engine` · `End-to-end tests use the actual Engine and Agent implementations over SF-AOP and an actual Provider or appropriate real Provider implementation.` — Prove recovery reconciles canonical SF-AOP state and preserves Agent interoperability.
+- **test** · `engine` · `Tests restore execution identity/version, context, outputs, targets, requests, invocation identities, retries, iterations, cancellation, accepted Trigger associations, and terminal history; unrelated eligible work progresses when an Agent is unavailable.` — Prove automatic recovery restores nonterminal executions without blocking unrelated work.
+- **human** · `engine` · `Before PL8 begins, review the approved Engine Database Integration specification and add the corresponding DPT milestone ID as a blocking dependency; this is intentionally unresolved in the current plan.` — Record the future Database Integration gate without inventing its ID or design.
+
 
 ## Delivery rules
 
@@ -12662,11 +14743,11 @@ this generated file manually.
 
 <!-- STATEFORGE_DPT_SECURITY_CACHE
 {
-  "fingerprint": "2120307af8dbf7cb7c73bc3e90d692d1a5018e563435a9d50d0936331ab5ded5",
+  "fingerprint": "188438f9080ab07a486f75df34791fd4d52e942135846640042ca23c9c462ac8",
   "format": "stateforge-dpt-security-cache",
   "format_version": 1,
-  "generated_at": "2026-11-22T14:56:00+00:00",
-  "plan_fingerprint": "d523dcbc32d39bc7600b7c86e1f8f813e5430899b3cfb83c1746026fc47369a4",
+  "generated_at": "2026-12-01T09:05:45+00:00",
+  "plan_fingerprint": "72bd3124982f97bab0b8a52b3e5dd6c581c47eff0da66320675249d3c7cebf24",
   "repositories": [
     {
       "alias": "agent",
@@ -12683,7 +14764,7 @@ this generated file manually.
         "tool_version": "0.13.5"
       },
       "generated_at": "2026-11-09T14:59:49+00:00",
-      "observed_commit_sha": "a7c4426fb4f2c27b967817a22b9c440ab9b27eda",
+      "observed_commit_sha": "2110c21bd60b61a8c4cc06b4cab1bb21ea5d10bf",
       "plan_source_branch": "mvp/implementation",
       "repository": "stateforge-org/stateforge-agent",
       "sbom": {
@@ -24093,7 +26174,7 @@ this generated file manually.
         "tool_version": "0.13.5"
       },
       "generated_at": "2026-10-27T10:20:39+00:00",
-      "observed_commit_sha": "ba9dba66d9ea19f1838f7d74668a41fea8ee4e52",
+      "observed_commit_sha": "7442ba2cef21a7d84fe46105b046fb97f6ffcb22",
       "plan_source_branch": "mvp/implementation",
       "repository": "stateforge-org/stateforge-protocol",
       "sbom": {
@@ -35634,7 +37715,7 @@ this generated file manually.
         "tool_version": "0.13.5"
       },
       "generated_at": "2026-11-09T14:57:00+00:00",
-      "observed_commit_sha": "0e3a8b03274e43bc34a7772a0e443041a3e9ae68",
+      "observed_commit_sha": "1342cc25da6a7a171660c4846a0102c5a139e04a",
       "plan_source_branch": "mvp/implementation",
       "repository": "stateforge-org/stateforge-provider-python",
       "sbom": {
